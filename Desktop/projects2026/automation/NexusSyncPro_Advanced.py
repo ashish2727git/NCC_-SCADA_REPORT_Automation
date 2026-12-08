@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "17.7"
+CLIENT_VERSION = "17.8"
 
 # ── SELF-HEALING FILENAME UPDATE ──
 try:
@@ -258,16 +258,19 @@ class NexusSyncPro(ctk.CTk):
         # --- Dynamic Resolution Discovery & Auto-Scaling ---
         screen_w = self.winfo_screenwidth()
         screen_h = self.winfo_screenheight()
-        
+
+        default_scale = 0.85 if screen_w <= 1280 else 1.0
+        self._ui_scale = self._load_ui_scale(default_scale)
+        ctk.set_widget_scaling(self._ui_scale)
+        ctk.set_window_scaling(self._ui_scale)
+
         # Calculate optimal size based on display
         if screen_w <= 1280:
             width = int(screen_w * 0.95)
             height = int(screen_h * 0.9)
-            ctk.set_widget_scaling(0.85)
         else:
             width = min(1366, int(screen_w * 0.8))
             height = min(800, int(screen_h * 0.8))
-            ctk.set_widget_scaling(1.0)
 
         # Center the window
         x = (screen_w // 2) - (width // 2)
@@ -1148,21 +1151,6 @@ class NexusSyncPro(ctk.CTk):
         if not app_path.endswith(".exe"):
             return # Skip if not compiled
 
-        # 0. Create Desktop shortcut
-        try:
-            import win32com.client
-            shell = win32com.client.Dispatch("WScript.Shell")
-            desktop = shell.SpecialFolders("Desktop")
-            shortcut_path = os.path.join(desktop, "Ashish Kumar NexusSyncPro.lnk")
-            shortcut = shell.CreateShortCut(shortcut_path)
-            shortcut.TargetPath = app_path
-            shortcut.WorkingDirectory = os.path.dirname(app_path)
-            shortcut.IconLocation = app_path
-            shortcut.save()
-            self.safe_log_update("[SYS] Created/updated Desktop shortcut.")
-        except Exception as e_lnk:
-            self.safe_log_update(f"[SYS] ⚠️ Desktop shortcut creation fail: {str(e_lnk)}")
-
         # 1. Windows startup registry (for boot)
         try:
             key = reg.HKEY_CURRENT_USER
@@ -1431,6 +1419,10 @@ del "%~f0"
 
         # Global Keyboard Shortcut: Ctrl + Shift + W to open WhatsApp Chrome
         self.bind_all("<Control-Shift-W>", lambda e: self.manual_open_chrome_profile())
+        self.bind_all("<Control-plus>", lambda e: self._step_ui_scale(0.05))
+        self.bind_all("<Control-equal>", lambda e: self._step_ui_scale(0.05))
+        self.bind_all("<Control-minus>", lambda e: self._step_ui_scale(-0.05))
+        self.bind_all("<Control-0>", lambda e: self._set_global_ui_scale(1.0))
 
 
         # --- MAIN TABVIEW ---
@@ -1448,7 +1440,7 @@ del "%~f0"
 
         
         # --- DASHBOARD TAB ---
-        # Layout settings gear button row (top of dashboard tab)
+        # Layout settings & Global UI Scale controls (top of dashboard tab)
         dash_header_row = ctk.CTkFrame(self.tab_dash, fg_color="transparent")
         dash_header_row.pack(fill="x", padx=8, pady=(4, 0))
         ctk.CTkButton(
@@ -1459,6 +1451,23 @@ del "%~f0"
             height=26, width=130,
             command=self._open_layout_settings
         ).pack(side="right", padx=4)
+
+        scale_box = ctk.CTkFrame(dash_header_row, fg_color="transparent")
+        scale_box.pack(side="right", padx=(0, 8))
+        ctk.CTkLabel(scale_box, text="🔍 UI Scale:", font=("Segoe UI", 10, "bold"),
+                     text_color=CLR_DIM).pack(side="left", padx=(0, 4))
+        self._ui_scale_var = tk.StringVar(value=f"{int(round(getattr(self, '_ui_scale', 1.0) * 100))}%")
+        self._ui_scale_menu = ctk.CTkOptionMenu(
+            scale_box,
+            values=["75%", "85%", "90%", "100%", "110%", "125%", "150%"],
+            variable=self._ui_scale_var,
+            width=82, height=26,
+            font=("Segoe UI", 10, "bold"),
+            fg_color=CLR_CARD, button_color=CLR_CYAN, button_hover_color="#0284c7",
+            text_color=CLR_TEXT,
+            command=lambda val: self._set_global_ui_scale(int(val.rstrip("%")) / 100.0)
+        )
+        self._ui_scale_menu.pack(side="left")
 
         self.display = ctk.CTkScrollableFrame(self.tab_dash, fg_color="transparent")
         self.display.pack(fill="both", expand=True)
@@ -1672,6 +1681,44 @@ del "%~f0"
         "scada_height":   210,   # px — SCADA Telemetry panel (fits 2 rows cleanly)
         "preview_width":  300,   # px — WhatsApp Payload Preview column width
     }
+
+    def _load_ui_scale(self, default_scale=1.0):
+        """Load persisted global UI scale factor from nexus_config.json."""
+        if os.path.exists(CONFIG_FILE):
+            try:
+                with open(CONFIG_FILE) as f:
+                    cfg = json.load(f)
+                val = float(cfg.get("ui_scale", default_scale))
+                return max(0.70, min(1.50, val))
+            except Exception:
+                pass
+        return default_scale
+
+    def _set_global_ui_scale(self, scale):
+        """Apply and persist global UI scale (0.70 to 1.50) across the whole app."""
+        scale = max(0.70, min(1.50, round(float(scale), 2)))
+        self._ui_scale = scale
+        ctk.set_widget_scaling(scale)
+        ctk.set_window_scaling(scale)
+        if hasattr(self, "_ui_scale_var"):
+            self._ui_scale_var.set(f"{int(round(scale * 100))}%")
+        cfg = {}
+        if os.path.exists(CONFIG_FILE):
+            try:
+                with open(CONFIG_FILE) as f:
+                    cfg = json.load(f)
+            except Exception:
+                pass
+        cfg["ui_scale"] = scale
+        try:
+            with open(CONFIG_FILE, "w") as f:
+                json.dump(cfg, f, indent=2)
+        except Exception as e:
+            self.safe_log_update(f"[WARN] Could not save UI scale: {e}")
+
+    def _step_ui_scale(self, delta):
+        current = getattr(self, "_ui_scale", 1.0)
+        self._set_global_ui_scale(current + delta)
 
     def _get_layout_config(self):
         """Load layout config from nexus_config.json, falling back to defaults."""
@@ -2638,14 +2685,16 @@ del "%~f0"
         header_lbl = ctk.CTkLabel(popup, text=f"{title} (Count: {len(items)})", font=("Segoe UI", 14, "bold"), text_color=CLR_CYAN)
         header_lbl.pack(pady=(15, 5))
         
-        # Control Frame (Search + Toggle Switch)
+        # Control Frame (Search + Block Filter + Toggle Switch)
         control_frame = ctk.CTkFrame(popup, fg_color="transparent")
         control_frame.pack(fill="x", padx=15, pady=(0, 10))
         
         # Search Box
         search_var = tk.StringVar()
-        search_entry = ctk.CTkEntry(control_frame, placeholder_text="🔍 Search schemes...", height=35, fg_color="#f3f4f6", border_color=CLR_BORDER, text_color=CLR_TEXT, placeholder_text_color="#64748b", textvariable=search_var)
+        search_entry = ctk.CTkEntry(control_frame, placeholder_text="🔍 Search schemes / ID / block...", height=35, fg_color="#f3f4f6", border_color=CLR_BORDER, text_color=CLR_TEXT, placeholder_text_color="#64748b", textvariable=search_var)
         search_entry.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        
+        block_filter_var = tk.StringVar(value="All Blocks")
         
         show_op_var = tk.BooleanVar(value=False)
         
@@ -2681,53 +2730,30 @@ del "%~f0"
         cols = ("sr_no", "scheme_id", "name", "block_name", "timestamp")
         tree = ttk.Treeview(table_frame, columns=cols, show="headings", style="Nexus.Treeview")
         
-        # Load local Scheme Name ➔ (OHT Code, Block Name) map from 779 GP.xlsx & sheet.xlsx
+        # Load bundled Master Schemes (SCADA JJM Matching Schemes) lookup
+        master_data = {"by_scheme_id": {}, "by_scada_name": {}, "by_jjm_name": {}, "blocks": []}
+        try:
+            candidate_paths = [
+                os.path.join(_BASE_DIR, "master_schemes.json"),
+                os.path.join(getattr(sys, "_MEIPASS", ""), "master_schemes.json"),
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "master_schemes.json"),
+            ]
+            for mp in candidate_paths:
+                if mp and os.path.exists(mp):
+                    with open(mp, "r", encoding="utf-8") as mf:
+                        master_data = json.load(mf)
+                    break
+        except Exception as e_master:
+            print("Failed to load master_schemes.json:", e_master)
+
         rws_info_map = {}
-        try:
-            import pandas as pd
-            # 1. 779 GP.xlsx
-            gp_file = r"c:\Users\19255\Desktop\projects2026\automation\779 GP.xlsx"
-            if os.path.exists(gp_file):
-                df_gp = pd.read_excel(gp_file, header=3)
-                if pd.isna(df_gp.iloc[0]['Scheme Name']) and (pd.isna(df_gp.iloc[0]['Agency']) or str(df_gp.iloc[0]['Agency']).strip() == '1'):
-                    df_gp = df_gp.iloc[1:].reset_index(drop=True)
-                for idx, row in df_gp.iterrows():
-                    s_name = str(row['Scheme Name']).strip().lower()
-                    s_id = row['OHT Code / Scheme ID']
-                    block = str(row['Block Name']).strip()
-                    if s_name and s_name != 'nan':
-                        rws_info_map[s_name] = {
-                            'id': "" if pd.isna(s_id) else str(int(float(s_id))),
-                            'block': "" if pd.isna(block) or block.lower() == 'nan' else block
-                        }
-        except Exception as e_map:
-            print("Failed to load 779 GP mapping:", e_map)
-            
-        try:
-            # 2. sheet.xlsx
-            sheet_file = r"c:\Users\19255\Desktop\projects2026\automation\sheet.xlsx"
-            if os.path.exists(sheet_file):
-                df_sheet = pd.read_excel(sheet_file)
-                for idx, row in df_sheet.iterrows():
-                    s_name = str(row['Gram Panchayat']).strip().lower()
-                    s_id = row['Scheme Id']
-                    block = str(row['Block']).strip()
-                    if s_name and s_name != 'nan':
-                        clean_id = ""
-                        if not pd.isna(s_id):
-                            try:
-                                clean_id = str(int(float(s_id)))
-                            except ValueError:
-                                clean_id = str(s_id)
-                        if s_name not in rws_info_map:
-                            rws_info_map[s_name] = {'id': clean_id, 'block': block}
-                        else:
-                            if not rws_info_map[s_name]['id']:
-                                rws_info_map[s_name]['id'] = clean_id
-                            if not rws_info_map[s_name]['block']:
-                                rws_info_map[s_name]['block'] = block
-        except Exception as e_sheet:
-            print("Failed to load sheet.xlsx mapping:", e_sheet)
+        for k, v in master_data.get("by_scada_name", {}).items():
+            rws_info_map[" ".join(k.lower().split())] = {"id": v.get("scheme_id", ""), "block": v.get("block", "")}
+        for k, v in master_data.get("by_jjm_name", {}).items():
+            nk = " ".join(k.lower().split())
+            if nk not in rws_info_map:
+                rws_info_map[nk] = {"id": v.get("scheme_id", ""), "block": v.get("block", "")}
+        by_id_map = master_data.get("by_scheme_id", {})
             
         def clean_key(txt):
             t = str(txt).lower().strip()
@@ -2737,6 +2763,19 @@ del "%~f0"
             return " ".join(t.split())
             
         rws_clean_map = {clean_key(k): v for k, v in rws_info_map.items()}
+
+        # Block Filter Dropdown
+        block_options = ["All Blocks"] + master_data.get("blocks", [])
+        block_dropdown = ctk.CTkOptionMenu(
+            control_frame,
+            values=block_options,
+            variable=block_filter_var,
+            width=165, height=35,
+            fg_color="#1e293b", button_color=CLR_CYAN, button_hover_color="#0284c7",
+            text_color="#f1f5f9", font=("Segoe UI", 11, "bold"),
+            command=lambda *_: update_list()
+        )
+        block_dropdown.pack(side="left", padx=(0, 10))
         
         # Define sorting logic
         def sort_column(col, reverse):
@@ -2797,13 +2836,13 @@ del "%~f0"
         
         def update_list(*args):
             query = search_var.get().strip().lower()
-            filtered = [it for it in items if query in str(it).lower()]
+            sel_block = block_filter_var.get()
             
             # Clear old rows
             tree.delete(*tree.get_children())
             
-            # Insert new rows
-            for idx, it in enumerate(filtered, 1):
+            matched_count = 0
+            for it in items:
                 name_str = str(it)
                 time_str = ""
                 if hasattr(self, "jjm_gp_times") and name_str in self.jjm_gp_times:
@@ -2814,20 +2853,30 @@ del "%~f0"
                 if not time_str or time_str == "N/A":
                     time_str = "No recent data"
                     
-                # Look up ID and Block from local maps or fetched data
+                # Look up ID and Block: 1) Scheme ID from JJM portal, 2) Exact name, 3) Clean key
                 id_str = ""
                 if hasattr(self, "jjm_gp_ids") and name_str in self.jjm_gp_ids:
-                    id_str = self.jjm_gp_ids[name_str]
+                    id_str = str(self.jjm_gp_ids[name_str]).strip()
                 
                 block_str = ""
-                info = rws_info_map.get(name_str.lower())
-                if not info:
-                    info = rws_clean_map.get(clean_key(name_str))
-                
-                if info:
-                    if not id_str:
-                        id_str = info['id']
-                    block_str = info['block']
+                if id_str and id_str in by_id_map:
+                    block_str = by_id_map[id_str].get("block", "")
+                else:
+                    norm_name = " ".join(name_str.lower().split())
+                    info = rws_info_map.get(norm_name) or rws_clean_map.get(clean_key(name_str))
+                    if info:
+                        if not id_str:
+                            id_str = info['id']
+                        block_str = info['block']
+
+                # Apply Block filter and text search filter
+                if sel_block != "All Blocks" and block_str.lower() != sel_block.lower():
+                    continue
+                if query and (query not in name_str.lower() and query not in id_str.lower() and query not in block_str.lower()):
+                    continue
+
+                matched_count += 1
+                idx = matched_count
                     
                 if show_op_var.get():
                     op_name = ""
@@ -2848,7 +2897,7 @@ del "%~f0"
                 else:
                     tree.insert("", "end", values=(idx, id_str, name_str, block_str, time_str))
                 
-            header_lbl.configure(text=f"{title} (Filtered: {len(filtered)} / Total: {len(items)})")
+            header_lbl.configure(text=f"{title} (Filtered: {matched_count} / Total: {len(items)})")
 
         def on_toggle_op():
             if show_op_var.get():
@@ -3885,7 +3934,9 @@ del "%~f0"
         o.add_argument("--allow-running-insecure-content")
         o.add_argument("--disable-features=InsecureDownloadWarnings")
         o.add_argument("--unsafely-treat-insecure-origin-as-secure=http://122.186.209.30:8068")
-        if is_download: 
+        if is_download:
+            o.add_argument("--headless=new")
+            o.add_argument("--window-size=1920,1080")
             prefs = {
                 "download.default_directory": os.path.abspath(self.watch_folder), 
                 "download.prompt_for_download": False, 
@@ -4226,6 +4277,8 @@ del "%~f0"
         # Grid/Table View Frame
         grid_container = ctk.CTkFrame(self.tab_notebook, fg_color=CLR_CARD, border_width=1, border_color=CLR_BORDER)
         grid_container.pack(fill="both", expand=True, padx=15, pady=(0, 15))
+        grid_container.rowconfigure(0, weight=1)
+        grid_container.columnconfigure(0, weight=1)
         
         import tkinter.ttk as ttk
         style = ttk.Style()
@@ -4236,24 +4289,26 @@ del "%~f0"
         
         cols = ["sr_no", "gp_name", "block_name", "operator_name", "phone_number", "last_updated"]
         self.notebook_tree = ttk.Treeview(grid_container, columns=cols, show="headings", style="Notebook.Treeview")
-        self.notebook_tree.pack(side="left", fill="both", expand=True, padx=5, pady=5)
+        self.notebook_tree.grid(row=0, column=0, sticky="nsew", padx=(5, 0), pady=(5, 0))
         
         self.notebook_tree.heading("sr_no", text="Sr. No.")
-        self.notebook_tree.column("sr_no", width=60, anchor="center")
+        self.notebook_tree.column("sr_no", width=65, minwidth=60, anchor="center")
         self.notebook_tree.heading("gp_name", text="Gram Panchayat (GP)")
-        self.notebook_tree.column("gp_name", width=200, anchor="w")
+        self.notebook_tree.column("gp_name", width=240, minwidth=180, anchor="w")
         self.notebook_tree.heading("block_name", text="Block Name")
-        self.notebook_tree.column("block_name", width=120, anchor="w")
+        self.notebook_tree.column("block_name", width=150, minwidth=110, anchor="w")
         self.notebook_tree.heading("operator_name", text="Operator Name")
-        self.notebook_tree.column("operator_name", width=150, anchor="w")
+        self.notebook_tree.column("operator_name", width=180, minwidth=130, anchor="w")
         self.notebook_tree.heading("phone_number", text="Operator Phone")
-        self.notebook_tree.column("phone_number", width=150, anchor="w")
+        self.notebook_tree.column("phone_number", width=160, minwidth=120, anchor="w")
         self.notebook_tree.heading("last_updated", text="Last Updated")
-        self.notebook_tree.column("last_updated", width=120, anchor="center")
+        self.notebook_tree.column("last_updated", width=150, minwidth=110, anchor="center")
         
         vscroll = ctk.CTkScrollbar(grid_container, orientation="vertical", command=self.notebook_tree.yview)
-        vscroll.pack(side="right", fill="y", pady=5)
-        self.notebook_tree.configure(yscrollcommand=vscroll.set)
+        vscroll.grid(row=0, column=1, sticky="ns", pady=(5, 0), padx=(0, 4))
+        hscroll = ctk.CTkScrollbar(grid_container, orientation="horizontal", command=self.notebook_tree.xview)
+        hscroll.grid(row=1, column=0, sticky="ew", padx=(5, 0), pady=(0, 4))
+        self.notebook_tree.configure(yscrollcommand=vscroll.set, xscrollcommand=hscroll.set)
         
         self.notebook_tree.bind("<<TreeviewSelect>>", self.on_notebook_row_selected)
         self.notebook_tree.bind("<Button-3>", lambda event: self.show_context_menu(event, self.notebook_tree, "notebook", None))
