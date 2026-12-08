@@ -1,0 +1,3247 @@
+{
+  "by_scheme_id": {
+    "8362183": {
+      "scheme_id": "8362183",
+      "block": "Kasmanda",
+      "scada_name": "STP BAMBHURA 0154",
+      "jjm_name": "Bambhaura Water Supply Scheme"
+    },
+    "20062921": {
+      "scheme_id": "20062921",
+      "block": "Machrehta",
+      "scada_name": "STP KINHOTI 0051",
+      "jjm_name": "Kinhoti Water Supply Scheme"
+    },
+    "20078406": {
+      "scheme_id": "20078406",
+      "block": "Sakran",
+      "scada_name": "STP RASULPUR 0135",
+      "jjm_name": "Orajhar & Rasoolpur Baksh Water Supply Scheme"
+    },
+    "20066346": {
+      "scheme_id": "20066346",
+      "block": "Parsendi",
+      "scada_name": "STP ADAWAL KHURD 0207",
+      "jjm_name": "Arhawal Khurd & Masumpur Water Supply Scheme"
+    },
+    "20089158": {
+      "scheme_id": "20089158",
+      "block": "Machrehta",
+      "scada_name": "STP ADILPUR 0173",
+      "jjm_name": "Adilpur Water Supply Scheme"
+    },
+    "20097559": {
+      "scheme_id": "20097559",
+      "block": "Maholi",
+      "scada_name": "STP ADORI 0047",
+      "jjm_name": "ADHAURI JJM SCHEME"
+    },
+    "20058241": {
+      "scheme_id": "20058241",
+      "block": "Mahmudabad",
+      "scada_name": "STP AGAIYA 0144",
+      "jjm_name": "Agaiyya water Supply Scheme"
+    },
+    "20068502": {
+      "scheme_id": "20068502",
+      "block": "Sidhauli",
+      "scada_name": "STP AHMADPUR JAAT 0103",
+      "jjm_name": "Ahmadpur Jat Water Supply Scheme"
+    },
+    "20097354": {
+      "scheme_id": "20097354",
+      "block": "Hargaon",
+      "scada_name": "STP AKHTIYARPUR 0140",
+      "jjm_name": "AKHATYARPUR JJM SCHEME"
+    },
+    "20099989": {
+      "scheme_id": "20099989",
+      "block": "Reusa",
+      "scada_name": "STP AKSOHA 0042",
+      "jjm_name": "AKSOHA JJM SCHEME"
+    },
+    "20089155": {
+      "scheme_id": "20089155",
+      "block": "Sidhauli",
+      "scada_name": "STP ALBADA 0186",
+      "jjm_name": "Muzaffarpur and Albada Water Supply Scheme"
+    },
+    "20066338": {
+      "scheme_id": "20066338",
+      "block": "Pisawan",
+      "scada_name": "STP AMBI 0033",
+      "jjm_name": "Aambi Water Supply Scheme"
+    },
+    "20058106": {
+      "scheme_id": "20058106",
+      "block": "Maholi",
+      "scada_name": "STP AMILIYA 0065",
+      "jjm_name": "Amlia"
+    },
+    "20078023": {
+      "scheme_id": "20078023",
+      "block": "Kasmanda",
+      "scada_name": "STP ANDHANA & SANDHANA 0072",
+      "jjm_name": "Sandhana & Andhana Water Supply Scheme"
+    },
+    "20019538": {
+      "scheme_id": "20019538",
+      "block": "Machrehta",
+      "scada_name": "STP ANOGI 0107",
+      "jjm_name": "Anogi"
+    },
+    "20066330": {
+      "scheme_id": "20066330",
+      "block": "Pisawan",
+      "scada_name": "STP ARTHANA 0031",
+      "jjm_name": "Arthana Water Supply Scheme"
+    },
+    "20089143": {
+      "scheme_id": "20089143",
+      "block": "Biswan",
+      "scada_name": "STP ASHRAFPUR 0142",
+      "jjm_name": "Ashrafpur Water Supply Scheme"
+    },
+    "20016304": {
+      "scheme_id": "20016304",
+      "block": "Parsendi",
+      "scada_name": "STP BADAGAON 0206",
+      "jjm_name": "BADAGAON"
+    },
+    "20058411": {
+      "scheme_id": "20058411",
+      "block": "Rampur Mathura",
+      "scada_name": "STP BAHLOL NAGAR 0146",
+      "jjm_name": "Bahlol Nagar"
+    },
+    "20097554": {
+      "scheme_id": "20097554",
+      "block": "Machrehta",
+      "scada_name": "STP BAHORANPUR 0194",
+      "jjm_name": "BAHORANPUR JJM SCHEME"
+    },
+    "20066310": {
+      "scheme_id": "20066310",
+      "block": "Pisawan",
+      "scada_name": "STP BAJ NAGER 0080",
+      "jjm_name": "Baj Nagar Water Supply Scheme"
+    },
+    "20053854": {
+      "scheme_id": "20053854",
+      "block": "Gondlamau",
+      "scada_name": "STP BALPUR 0147",
+      "jjm_name": "Balpur Water Supply Scheme"
+    },
+    "20097867": {
+      "scheme_id": "20097867",
+      "block": "Sidhauli",
+      "scada_name": "STP BANIYANI 0138",
+      "jjm_name": "BANIYANI JJM SCHEME"
+    },
+    "8362972": {
+      "scheme_id": "8362972",
+      "block": "Machrehta",
+      "scada_name": "STP BAREPARA 0096",
+      "jjm_name": "Barepara Water Supply Scheme"
+    },
+    "20098440": {
+      "scheme_id": "20098440",
+      "block": "Pisawan",
+      "scada_name": "STP BARKHERAWA 0170",
+      "jjm_name": "BARKHERIA JJM SCHEME"
+    },
+    "20016396": {
+      "scheme_id": "20016396",
+      "block": "Machrehta",
+      "scada_name": "STP BARSANDHIA 0089",
+      "jjm_name": "BARSANDHIYA"
+    },
+    "20059158": {
+      "scheme_id": "20059158",
+      "block": "Rampur Mathura",
+      "scada_name": "STP BASAWANPUR DAFRA 0205",
+      "jjm_name": "Basawanpur & Dafra"
+    },
+    "20051552": {
+      "scheme_id": "20051552",
+      "block": "Pisawan",
+      "scada_name": "STP BECHWAL 0099",
+      "jjm_name": "Bchhaval Water Supply Scheme"
+    },
+    "20025169": {
+      "scheme_id": "20025169",
+      "block": "Misrikh",
+      "scada_name": "STP BELHIYA 0071",
+      "jjm_name": ""
+    },
+    "20077988": {
+      "scheme_id": "20077988",
+      "block": "Biswan",
+      "scada_name": "STP BENIPUR 0155",
+      "jjm_name": "Boenipur Water Supply Scheme"
+    },
+    "20089178": {
+      "scheme_id": "20089178",
+      "block": "Pisawan",
+      "scada_name": "STP BENIYAPUR KOTRA 0121",
+      "jjm_name": ""
+    },
+    "20100015": {
+      "scheme_id": "20100015",
+      "block": "Sidhauli",
+      "scada_name": "STP BERASAPUR 0132",
+      "jjm_name": "BERSAPUR JJM SCHEME"
+    },
+    "20016409": {
+      "scheme_id": "20016409",
+      "block": "Machrehta",
+      "scada_name": "STP BHADEBHAR 0008",
+      "jjm_name": "BHADEBHAR"
+    },
+    "20016442": {
+      "scheme_id": "20016442",
+      "block": "Pahala",
+      "scada_name": "STP BHAGWANTPUR 0013",
+      "jjm_name": "BHAGWANTPUR"
+    },
+    "20058890": {
+      "scheme_id": "20058890",
+      "block": "Hargaon",
+      "scada_name": "STP BHEEKHPUR 0174",
+      "jjm_name": "Bhikhpur"
+    },
+    "20065163": {
+      "scheme_id": "20065163",
+      "block": "Pahala",
+      "scada_name": "STP BHETHRA MADHO 0054",
+      "jjm_name": "Banehra Birbal & Bhethra Madho Water Supply Scheme"
+    },
+    "20084292": {
+      "scheme_id": "20084292",
+      "block": "Biswan",
+      "scada_name": "STP BHINANI 0189",
+      "jjm_name": "Bhinani Water Supply Scheme"
+    },
+    "20019564": {
+      "scheme_id": "20019564",
+      "block": "Mahmudabad",
+      "scada_name": "STP BHITAURA 0084",
+      "jjm_name": ""
+    },
+    "20099955": {
+      "scheme_id": "20099955",
+      "block": "Biswan",
+      "scada_name": "STP BHUDKUDI 0063",
+      "jjm_name": "BHURKURI JJM SCHEME"
+    },
+    "20106985": {
+      "scheme_id": "20106985",
+      "block": "Maholi",
+      "scada_name": "STP BHURKHURA 0070",
+      "jjm_name": "Bhurkura jjm Scheme"
+    },
+    "20064802": {
+      "scheme_id": "20064802",
+      "block": "Maholi",
+      "scada_name": "STP BIDNAPUR GRAND 0066",
+      "jjm_name": "Bidnapur Grant & Umaria Water Supply Scheme"
+    },
+    "20053904": {
+      "scheme_id": "20053904",
+      "block": "Machrehta",
+      "scada_name": "STP BIJAMAU 0057",
+      "jjm_name": "Bijuamau Water Supply Scheme"
+    },
+    "20098401": {
+      "scheme_id": "20098401",
+      "block": "Misrikh",
+      "scada_name": "STP BINAURA 0196",
+      "jjm_name": "BINAURA JJM WATER SUPPLY SCHEME"
+    },
+    "20068543": {
+      "scheme_id": "20068543",
+      "block": "Khairabad",
+      "scada_name": "STP BISHUN NAGER 0074",
+      "jjm_name": "Bisun Nagar & Sarai Yusuf Water Supply Scheme"
+    },
+    "20089174": {
+      "scheme_id": "20089174",
+      "block": "Pisawan",
+      "scada_name": "STP BRAHMAU KALA 139",
+      "jjm_name": ""
+    },
+    "20013289": {
+      "scheme_id": "20013289",
+      "block": "Maholi",
+      "scada_name": "STP BRAMHAWALI 0167",
+      "jjm_name": "BRIHMAULI"
+    },
+    "20053868": {
+      "scheme_id": "20053868",
+      "block": "Hargaon",
+      "scada_name": "STP BUDHANPUR 0159",
+      "jjm_name": "Budhanpur water supply Scheme"
+    },
+    "20098407": {
+      "scheme_id": "20098407",
+      "block": "Biswan",
+      "scada_name": "STP BUDHNAPUR 0188",
+      "jjm_name": "BUDHANPUR JJM WATER SUPPLY SCHEME"
+    },
+    "20101411": {
+      "scheme_id": "20101411",
+      "block": "Biswan",
+      "scada_name": "STP CHAHARPUR 0191",
+      "jjm_name": "Chaharpur jjm scheme"
+    },
+    "20098447": {
+      "scheme_id": "20098447",
+      "block": "Rampur Mathura",
+      "scada_name": "STP CHANDPUR LADHONI 0179",
+      "jjm_name": "CHANDPUR LOHAUNI JJM SCHEME"
+    },
+    "20084329": {
+      "scheme_id": "20084329",
+      "block": "Mahmudabad",
+      "scada_name": "STP CHANGAPUR 0143",
+      "jjm_name": "CHHANGAPUR WATER SUPPLY SCHEME"
+    },
+    "20064787": {
+      "scheme_id": "20064787",
+      "block": "Kasmanda",
+      "scada_name": "STP CHAUDIYA JALALPUR 0095",
+      "jjm_name": "Chauriya & Jalalpur Water Supply Scheme"
+    },
+    "20016581": {
+      "scheme_id": "20016581",
+      "block": "Pisawan",
+      "scada_name": "STP CHIRULLA 0035",
+      "jjm_name": "Chirhulla"
+    },
+    "20097734": {
+      "scheme_id": "20097734",
+      "block": "Machrehta",
+      "scada_name": "STP CHITREHTIA 0058",
+      "jjm_name": "CHITREHTA JJM SCHEME"
+    },
+    "20065169": {
+      "scheme_id": "20065169",
+      "block": "Pahala",
+      "scada_name": "STP CHUNKA 0041",
+      "jjm_name": "Behma & Chunka Water Supply Scheme"
+    },
+    "20016400": {
+      "scheme_id": "20016400",
+      "block": "Machrehta",
+      "scada_name": "STP DADEVRA 0017",
+      "jjm_name": "DADEVRA"
+    },
+    "20099518": {
+      "scheme_id": "20099518",
+      "block": "Pahala",
+      "scada_name": "STP DALMAU 0027",
+      "jjm_name": "Dalmau, Mawaiya & Rampur Bhujang water supply scheme"
+    },
+    "20098406": {
+      "scheme_id": "20098406",
+      "block": "Laharpur",
+      "scada_name": "STP DARANAGAR 0126",
+      "jjm_name": "DARANAGAR JJM SCHEME"
+    },
+    "20066242": {
+      "scheme_id": "20066242",
+      "block": "Rampur Mathura",
+      "scada_name": "STP DAVINDAPUR 0180",
+      "jjm_name": ""
+    },
+    "20053895": {
+      "scheme_id": "20053895",
+      "block": "Machrehta",
+      "scada_name": "STP DENGRA 0165",
+      "jjm_name": "Dengara Water Supply Scheme"
+    },
+    "20084458": {
+      "scheme_id": "20084458",
+      "block": "Maholi",
+      "scada_name": "STP DEORIA 0078",
+      "jjm_name": "DEORIYA WATER SUPPLY SCHEME"
+    },
+    "20068373": {
+      "scheme_id": "20068373",
+      "block": "Pisawan",
+      "scada_name": "STP DEVKALI 0123",
+      "jjm_name": "Devkali Water Supply SCheme"
+    },
+    "20016529": {
+      "scheme_id": "20016529",
+      "block": "Machrehta",
+      "scada_name": "STP DHAKIYA 0192",
+      "jjm_name": "Dhakiya"
+    },
+    "20066300": {
+      "scheme_id": "20066300",
+      "block": "Pisawan",
+      "scada_name": "STP DHAKIYA KALA 0209",
+      "jjm_name": "Dhakhiya Kala Water Supply Scheme"
+    },
+    "20097819": {
+      "scheme_id": "20097819",
+      "block": "Parsendi",
+      "scada_name": "STP DHIMAURA 0127",
+      "jjm_name": "DHIMAURA JJM SCHEME"
+    },
+    "20016462": {
+      "scheme_id": "20016462",
+      "block": "Biswan",
+      "scada_name": "STP DHOKALGANJ BHEERA 0092",
+      "jjm_name": "BHEERA"
+    },
+    "20099974": {
+      "scheme_id": "20099974",
+      "block": "Parsendi",
+      "scada_name": "STP DHUDHRA 0122",
+      "jjm_name": "DUGHARA JJM SCHEME"
+    },
+    "20097377": {
+      "scheme_id": "20097377",
+      "block": "Pahala",
+      "scada_name": "STP DIKAULI 0106",
+      "jjm_name": "DIKAULI JJM SCHEME"
+    },
+    "20097239": {
+      "scheme_id": "20097239",
+      "block": "Laharpur",
+      "scada_name": "STP DOSTPUR TAKELA 0153",
+      "jjm_name": "DOSTPUR JJM SCHEME"
+    },
+    "20016456": {
+      "scheme_id": "20016456",
+      "block": "Maholi",
+      "scada_name": "STP ESHA NAGER 0079",
+      "jjm_name": "Esanagar"
+    },
+    "20053881": {
+      "scheme_id": "20053881",
+      "block": "Machrehta",
+      "scada_name": "STP EVOTA 0088",
+      "jjm_name": "Etova water supply scheme"
+    },
+    "20089142": {
+      "scheme_id": "20089142",
+      "block": "Pisawan",
+      "scada_name": "STP FARIDPUR 0111",
+      "jjm_name": "Faridpur water Supply Scheme"
+    },
+    "20016410": {
+      "scheme_id": "20016410",
+      "block": "Machrehta",
+      "scada_name": "STP FIROZPUR 0083",
+      "jjm_name": "FIROZPUR"
+    },
+    "20067583": {
+      "scheme_id": "20067583",
+      "block": "Pahala",
+      "scada_name": "STP FIROZPUR KANDURA 0039",
+      "jjm_name": "Firozpur & Kandaura Water Supply Scheme"
+    },
+    "20097713": {
+      "scheme_id": "20097713",
+      "block": "Parsendi",
+      "scada_name": "STP GADHI 0109",
+      "jjm_name": "GADHI JJM SCHEME"
+    },
+    "20099510": {
+      "scheme_id": "20099510",
+      "block": "Sidhauli",
+      "scada_name": "STP GADHIRAWAN 0102",
+      "jjm_name": "Garhirawa Akhora & sarsauli water supply Scheme"
+    },
+    "20016071": {
+      "scheme_id": "20016071",
+      "block": "Machrehta",
+      "scada_name": "STP GARHI 0172",
+      "jjm_name": "GARHI"
+    },
+    "20019550": {
+      "scheme_id": "20019550",
+      "block": "Pisawan",
+      "scada_name": "STP GAURA 0036",
+      "jjm_name": "Gaura"
+    },
+    "20067859": {
+      "scheme_id": "20067859",
+      "block": "Parsendi",
+      "scada_name": "STP GAURA ARJUNPUR 0211",
+      "jjm_name": "Gaura Arjunpur Water Supply Scheme"
+    },
+    "20011968": {
+      "scheme_id": "20011968",
+      "block": "Maholi",
+      "scada_name": "STP GUJIYA 0046",
+      "jjm_name": "GUJIA"
+    },
+    "20099644": {
+      "scheme_id": "20099644",
+      "block": "Mahmudabad",
+      "scada_name": "STP GULARAMAU 137",
+      "jjm_name": "Gulramau water Supply Scheme"
+    },
+    "20099527": {
+      "scheme_id": "20099527",
+      "block": "Pisawan",
+      "scada_name": "STP GURSANDA 0175",
+      "jjm_name": "Gursanda Water Supply Scheme"
+    },
+    "20033615": {
+      "scheme_id": "20033615",
+      "block": "Pisawan",
+      "scada_name": "STP HARIYA 0030",
+      "jjm_name": "Hariaya Water Supply Scheme"
+    },
+    "20060316": {
+      "scheme_id": "20060316",
+      "block": "Sidhauli",
+      "scada_name": "STP HEERAPUR 0055",
+      "jjm_name": ""
+    },
+    "20019539": {
+      "scheme_id": "20019539",
+      "block": "Machrehta",
+      "scada_name": "STP HEERAPUR 0164",
+      "jjm_name": "HERAPUR"
+    },
+    "20078156": {
+      "scheme_id": "20078156",
+      "block": "Kasmanda",
+      "scada_name": "STP HEERPUR AND PURANPUR 0044",
+      "jjm_name": "Heerapur & Puranpur Water Supply Scheme"
+    },
+    "20097797": {
+      "scheme_id": "20097797",
+      "block": "Pahala",
+      "scada_name": "STP HUSAINPUR 0085",
+      "jjm_name": ""
+    },
+    "20099533": {
+      "scheme_id": "20099533",
+      "block": "Biswan",
+      "scada_name": "STP JALALPUR 0157",
+      "jjm_name": ""
+    },
+    "20019579": {
+      "scheme_id": "20019579",
+      "block": "Pisawan",
+      "scada_name": "STP JALSAPUR 0023",
+      "jjm_name": "Jhasapur"
+    },
+    "20064824": {
+      "scheme_id": "20064824",
+      "block": "Maholi",
+      "scada_name": "STP JAMUNIYA 0208",
+      "jjm_name": "Jamuniya Water Supply Scheme"
+    },
+    "20061709": {
+      "scheme_id": "20061709",
+      "block": "Machrehta",
+      "scada_name": "STP JATPURWA 0025",
+      "jjm_name": "Jatpurwa & Rajpur Water Suppy Scheme"
+    },
+    "20033627": {
+      "scheme_id": "20033627",
+      "block": "Pisawan",
+      "scada_name": "STP JIGINYA 0112",
+      "jjm_name": "Jiginiya Water Supply Scheme"
+    },
+    "20050710": {
+      "scheme_id": "20050710",
+      "block": "Pisawan",
+      "scada_name": "STP JUDAWALI 0081",
+      "jjm_name": "Dudavali Water Supply Scheme"
+    },
+    "20067878": {
+      "scheme_id": "20067878",
+      "block": "Pisawan",
+      "scada_name": "STP KACHURA 0120",
+      "jjm_name": "Kachura Water Supply SCheme"
+    },
+    "20016532": {
+      "scheme_id": "20016532",
+      "block": "Machrehta",
+      "scada_name": "STP KADHUWAPUR 0090",
+      "jjm_name": "KANDWAPUR"
+    },
+    "20013433": {
+      "scheme_id": "20013433",
+      "block": "Parsendi",
+      "scada_name": "STP KAKRAMAU 0060",
+      "jjm_name": "Kakramau"
+    },
+    "20099966": {
+      "scheme_id": "20099966",
+      "block": "Maholi",
+      "scada_name": "STP KALHORA 0069",
+      "jjm_name": "KOLHAURA JJM SCHEME"
+    },
+    "20078041": {
+      "scheme_id": "20078041",
+      "block": "Biswan",
+      "scada_name": "STP KALYANPUR 0162",
+      "jjm_name": "Nipnia Mafi & Kalyanpur Water Supply Scheme"
+    },
+    "20058117": {
+      "scheme_id": "20058117",
+      "block": "Parsendi",
+      "scada_name": "STP KANDELIYA BABHANPUR 0212",
+      "jjm_name": "Babhnapur & Kandhaulia WSS"
+    },
+    "20068359": {
+      "scheme_id": "20068359",
+      "block": "Khairabad",
+      "scada_name": "STP KANWAKHERA 0010",
+      "jjm_name": "Kanwakhera Water Supply Scheme"
+    },
+    "20100045": {
+      "scheme_id": "20100045",
+      "block": "Sidhauli",
+      "scada_name": "STP KASHIPUR JHAKRAWA 0169",
+      "jjm_name": "KASHIPUR &JHAKHRAWA JJM SCHEME"
+    },
+    "8362973": {
+      "scheme_id": "8362973",
+      "block": "Machrehta",
+      "scada_name": "STP KATIYA 0016",
+      "jjm_name": "KATIYA"
+    },
+    "20026397": {
+      "scheme_id": "20026397",
+      "block": "Machrehta",
+      "scada_name": "STP KESRA 0026",
+      "jjm_name": "Keshra Water Supply Scheme"
+    },
+    "20088973": {
+      "scheme_id": "20088973",
+      "block": "Ealiya",
+      "scada_name": "STP KHAIRAPERA 0128",
+      "jjm_name": "KHAIRAPERA & BHAWANIPUR KALIKA BUX WATER SUPPLY SCHEME"
+    },
+    "20099522": {
+      "scheme_id": "20099522",
+      "block": "Parsendi",
+      "scada_name": "STP KHANDANIYA 0048",
+      "jjm_name": "Khadaniya Water Supply Scheme"
+    },
+    "20067536": {
+      "scheme_id": "20067536",
+      "block": "Laharpur",
+      "scada_name": "STP KHANPUR SADAT 0152",
+      "jjm_name": "KHANPUR SADAT WATER SUPPLY SCHEME"
+    },
+    "20065913": {
+      "scheme_id": "20065913",
+      "block": "Sidhauli",
+      "scada_name": "STP KHARWALIYA 0001",
+      "jjm_name": "Kharwaliya"
+    },
+    "20066284": {
+      "scheme_id": "20066284",
+      "block": "Pisawan",
+      "scada_name": "STP KHOJEPUR 0076",
+      "jjm_name": "Hadira & Khojepur Water Supply Scheme"
+    },
+    "20089140": {
+      "scheme_id": "20089140",
+      "block": "Ealiya",
+      "scada_name": "STP KLARK NAGAR 0166",
+      "jjm_name": "Damodarpur and Klark Nagar Water Supply Scheme"
+    },
+    "20078385": {
+      "scheme_id": "20078385",
+      "block": "Misrikh",
+      "scada_name": "STP KOHRAWA 0193",
+      "jjm_name": "Kohrava Water Supply Scheme"
+    },
+    "20019568": {
+      "scheme_id": "20019568",
+      "block": "Machrehta",
+      "scada_name": "STP KONAHITO LACHIRAMPUR 0147",
+      "jjm_name": "KUNEHTA LACHHI RAMPUR"
+    },
+    "20099525": {
+      "scheme_id": "20099525",
+      "block": "Gondlamau",
+      "scada_name": "STP KORONA 0022",
+      "jjm_name": "Korauna Water Supply Scheme"
+    },
+    "20097231": {
+      "scheme_id": "20097231",
+      "block": "Biswan",
+      "scada_name": "STP KOURASAN 0197",
+      "jjm_name": ""
+    },
+    "20019571": {
+      "scheme_id": "20019571",
+      "block": "Mahmudabad",
+      "scada_name": "STP KUNSARA 0006",
+      "jjm_name": "KUNSARA"
+    },
+    "20033599": {
+      "scheme_id": "20033599",
+      "block": "Maholi",
+      "scada_name": "STP KUSALIA 0068",
+      "jjm_name": "Kusaila Water Supply Scheme"
+    },
+    "20065918": {
+      "scheme_id": "20065918",
+      "block": "Reusa",
+      "scada_name": "STP LADILAPUR 0183",
+      "jjm_name": "Ladilapur"
+    },
+    "20088251": {
+      "scheme_id": "20088251",
+      "block": "Behta",
+      "scada_name": "STP LAKHNAPUR 0130",
+      "jjm_name": "LAKHANAPUR WATER SUPPLY SCHEME"
+    },
+    "20013390": {
+      "scheme_id": "20013390",
+      "block": "Biswan",
+      "scada_name": "STP LALPUR 0161",
+      "jjm_name": "Lalpur"
+    },
+    "20099545": {
+      "scheme_id": "20099545",
+      "block": "Mahmudabad",
+      "scada_name": "STP LALPUR DEVARIYA 0201",
+      "jjm_name": "Lalpur & Deoriy water supply Scheme"
+    },
+    "20099480": {
+      "scheme_id": "20099480",
+      "block": "Machrehta",
+      "scada_name": "STP LOHANGPUR 0178",
+      "jjm_name": "Lohangpur JJm Water Supply Scheme"
+    },
+    "20026162": {
+      "scheme_id": "20026162",
+      "block": "Maholi",
+      "scada_name": "STP LUKTAHA 0119",
+      "jjm_name": "Lakthaha Water Supply Scheme"
+    },
+    "20097804": {
+      "scheme_id": "20097804",
+      "block": "Biswan",
+      "scada_name": "STP MADHIYA SEMNI 0132",
+      "jjm_name": "MADHIYA SEMRI JJM SCHEME"
+    },
+    "8389936": {
+      "scheme_id": "8389936",
+      "block": "Machrehta",
+      "scada_name": "STP MADHUAPUR 0052",
+      "jjm_name": "MADHWAPUR"
+    },
+    "20099523": {
+      "scheme_id": "20099523",
+      "block": "Parsendi",
+      "scada_name": "STP MADNAPUR 0061",
+      "jjm_name": "Madnapur Water Supply Scheme"
+    },
+    "20033635": {
+      "scheme_id": "20033635",
+      "block": "Pisawan",
+      "scada_name": "STP MAHAMADPUR-01 0077",
+      "jjm_name": ""
+    },
+    "20013395": {
+      "scheme_id": "20013395",
+      "block": "Biswan",
+      "scada_name": "STP MAHAMDAPUR 0125",
+      "jjm_name": "MAHAMDAPUR"
+    },
+    "20065924": {
+      "scheme_id": "20065924",
+      "block": "Reusa",
+      "scada_name": "STP MAHOLA 0156",
+      "jjm_name": "Irapur Sutauli & Mohala Water Supply Scheme"
+    },
+    "20088985": {
+      "scheme_id": "20088985",
+      "block": "Pisawan",
+      "scada_name": "STP MAITHANIYA 0034",
+      "jjm_name": "MAHTANIYA WATER SUPPLY SCHEME"
+    },
+    "20011924": {
+      "scheme_id": "20011924",
+      "block": "Biswan",
+      "scada_name": "STP MAJGAWA KHURD 0187",
+      "jjm_name": "MANJHIGAWN KHURD"
+    },
+    "20067513": {
+      "scheme_id": "20067513",
+      "block": "Hargaon",
+      "scada_name": "STP MAJHIGAON 0115",
+      "jjm_name": "Manjhigawn Water Supply Scheme"
+    },
+    "20099962": {
+      "scheme_id": "20099962",
+      "block": "Machrehta",
+      "scada_name": "STP MAMUPUR KATHELA 0190",
+      "jjm_name": "MAMPUR KHATHELA JJM SCHEME"
+    },
+    "20088992": {
+      "scheme_id": "20088992",
+      "block": "Misrikh",
+      "scada_name": "STP MANPUR 1 0087",
+      "jjm_name": "Manpur Water Supply Scheme"
+    },
+    "20066247": {
+      "scheme_id": "20066247",
+      "block": "Rampur Mathura",
+      "scada_name": "STP MARAUCHA BHAGIPUR 0202",
+      "jjm_name": "Bhagipur, Marraucha Water Supply Scheme"
+    },
+    "20099967": {
+      "scheme_id": "20099967",
+      "block": "Parsendi",
+      "scada_name": "STP MEERNAPUR 0050",
+      "jjm_name": "MEERNAGAR JJM SCHEME"
+    },
+    "20089153": {
+      "scheme_id": "20089153",
+      "block": "Pisawan",
+      "scada_name": "STP METUKAPUR 0117",
+      "jjm_name": "Metukapur Water Supply Scheme"
+    },
+    "20016453": {
+      "scheme_id": "20016453",
+      "block": "Machrehta",
+      "scada_name": "STP MIRZAPUR DAXINI 0108",
+      "jjm_name": "MIRZAPUR DAXINI"
+    },
+    "20019545": {
+      "scheme_id": "20019545",
+      "block": "Pahala",
+      "scada_name": "STP MOHHAMADPUR KLN 0038",
+      "jjm_name": "Mohammadpur Kala"
+    },
+    "20033637": {
+      "scheme_id": "20033637",
+      "block": "Pisawan",
+      "scada_name": "STP MORANIYA 0113",
+      "jjm_name": ""
+    },
+    "20067564": {
+      "scheme_id": "20067564",
+      "block": "Misrikh",
+      "scada_name": "STP MUDIYARA 0011",
+      "jjm_name": "Mudiara Water Supply Scheme"
+    },
+    "20100050": {
+      "scheme_id": "20100050",
+      "block": "Sidhauli",
+      "scada_name": "STP MUKIMPUR 0012",
+      "jjm_name": "GADIAHASANPUR & MUKIMPUR JJM SCHEME"
+    },
+    "20019580": {
+      "scheme_id": "20019580",
+      "block": "Pisawan",
+      "scada_name": "STP MURASANI 0100",
+      "jjm_name": "Mura Sani"
+    },
+    "20016288": {
+      "scheme_id": "20016288",
+      "block": "Parsendi",
+      "scada_name": "STP N MAHMOODPUR 0086",
+      "jjm_name": ""
+    },
+    "20019565": {
+      "scheme_id": "20019565",
+      "block": "Mahmudabad",
+      "scada_name": "STP NABIGANJ 0204",
+      "jjm_name": "NABIGANJ"
+    },
+    "20099486": {
+      "scheme_id": "20099486",
+      "block": "Reusa",
+      "scada_name": "STP NAGRAULI 0131",
+      "jjm_name": ""
+    },
+    "20068376": {
+      "scheme_id": "20068376",
+      "block": "Behta",
+      "scada_name": "STP NARNA 0177",
+      "jjm_name": "Narna Water Supply Scheme"
+    },
+    "20099532": {
+      "scheme_id": "20099532",
+      "block": "Laharpur",
+      "scada_name": "STP NAWEDA NAWAGAON 0043",
+      "jjm_name": "Nawagaon Nevada Water Supply scheme"
+    },
+    "20097790": {
+      "scheme_id": "20097790",
+      "block": "Kasmanda",
+      "scada_name": "STP NEORAJPUR 0045",
+      "jjm_name": "NEORAJPUR JJM SCHEME"
+    },
+    "20099563": {
+      "scheme_id": "20099563",
+      "block": "Machrehta",
+      "scada_name": "STP NEWADA KALA 0097",
+      "jjm_name": "Newada Kala Water Supply Scheme"
+    },
+    "8361216": {
+      "scheme_id": "8361216",
+      "block": "Machrehta",
+      "scada_name": "STP NIGAMAMAU 0098",
+      "jjm_name": "NIGHUAMAU"
+    },
+    "20097388": {
+      "scheme_id": "20097388",
+      "block": "Sakran",
+      "scada_name": "STP PACH DEVRA 0129",
+      "jjm_name": "PACH DEWARA JJM SCHEME"
+    },
+    "20078105": {
+      "scheme_id": "20078105",
+      "block": "Sidhauli",
+      "scada_name": "STP PACHIMPUR 0150",
+      "jjm_name": "Pachimgaon Water Supply Scheme"
+    },
+    "20019583": {
+      "scheme_id": "20019583",
+      "block": "Mahmudabad",
+      "scada_name": "STP PAHADAPUR 0168",
+      "jjm_name": "PAHARAPUR"
+    },
+    "20098237": {
+      "scheme_id": "20098237",
+      "block": "Sidhauli",
+      "scada_name": "STP PAHADPUR 0182",
+      "jjm_name": "PAHARAPUR JJM SCHEME"
+    },
+    "20037309": {
+      "scheme_id": "20037309",
+      "block": "Machrehta",
+      "scada_name": "STP PAHADPUR 0195",
+      "jjm_name": ""
+    },
+    "20028530": {
+      "scheme_id": "20028530",
+      "block": "Pahala",
+      "scada_name": "STP PARA PARSADIPUR 0018",
+      "jjm_name": "Para Parsadipur Water Supply Scheme"
+    },
+    "20016251": {
+      "scheme_id": "20016251",
+      "block": "Rampur Mathura",
+      "scada_name": "STP PARA RAMNAGRA 0210",
+      "jjm_name": "PARA RAMNAGRA"
+    },
+    "8362975": {
+      "scheme_id": "8362975",
+      "block": "Machrehta",
+      "scada_name": "STP PARSADA 0082",
+      "jjm_name": "PARSADA"
+    },
+    "20011872": {
+      "scheme_id": "20011872",
+      "block": "Maholi",
+      "scada_name": "STP PARSEHARA 0104",
+      "jjm_name": "PARSEHARA"
+    },
+    "20034034": {
+      "scheme_id": "20034034",
+      "block": "Khairabad",
+      "scada_name": "STP PARSEHRA 0149",
+      "jjm_name": "Parsehra"
+    },
+    "20019562": {
+      "scheme_id": "20019562",
+      "block": "Parsendi",
+      "scada_name": "STP PATTI SEWAI 0184",
+      "jjm_name": "Patti Sevai"
+    },
+    "20011888": {
+      "scheme_id": "20011888",
+      "block": "Biswan",
+      "scada_name": "STP PENDRA 0160",
+      "jjm_name": "PENDRA"
+    },
+    "20097401": {
+      "scheme_id": "20097401",
+      "block": "Biswan",
+      "scada_name": "STP PIPRIBENI SINGH 0093",
+      "jjm_name": "PIPRI BENI SINGH JJM SCHEME"
+    },
+    "20065134": {
+      "scheme_id": "20065134",
+      "block": "Maholi",
+      "scada_name": "STP PRITAMPUR GRANT 0118",
+      "jjm_name": "Pritampur Grant Water Supply Scheme"
+    },
+    "20019569": {
+      "scheme_id": "20019569",
+      "block": "Machrehta",
+      "scada_name": "STP RAJEPARA 0105",
+      "jjm_name": "RAJEPARA"
+    },
+    "20037311": {
+      "scheme_id": "20037311",
+      "block": "Parsendi",
+      "scada_name": "STP RAMNAGAR 0110",
+      "jjm_name": "Ram Nagar"
+    },
+    "20068184": {
+      "scheme_id": "20068184",
+      "block": "Khairabad",
+      "scada_name": "STP RASEURA 0064",
+      "jjm_name": "Reseura Water Supply Scheme"
+    },
+    "20066209": {
+      "scheme_id": "20066209",
+      "block": "Machrehta",
+      "scada_name": "STP RATHOREPUR 0053",
+      "jjm_name": "Rathourpur Water Supply Scheme"
+    },
+    "20067872": {
+      "scheme_id": "20067872",
+      "block": "Pisawan",
+      "scada_name": "STP RATOSIYA 0101",
+      "jjm_name": "Ratausiya Water Supply SCheme"
+    },
+    "20058337": {
+      "scheme_id": "20058337",
+      "block": "Parsendi",
+      "scada_name": "STP RAURAPUR 0049",
+      "jjm_name": "Rauraur"
+    },
+    "20058348": {
+      "scheme_id": "20058348",
+      "block": "Parsendi",
+      "scada_name": "STP RAVASI 0015",
+      "jjm_name": ""
+    },
+    "20084373": {
+      "scheme_id": "20084373",
+      "block": "Mahmudabad",
+      "scada_name": "STP REWAN 0136",
+      "jjm_name": "REWAN WATER SUPPLY SCHEME"
+    },
+    "20058088": {
+      "scheme_id": "20058088",
+      "block": "Maholi",
+      "scada_name": "STP ROHILA 0014",
+      "jjm_name": "Rohila Water Supply Scheme"
+    },
+    "20063288": {
+      "scheme_id": "20063288",
+      "block": "Gondlamau",
+      "scada_name": "STP ROUSINGPUR 0171",
+      "jjm_name": "Amatamau & Rausinghpur Water Supply Scheme"
+    },
+    "20097557": {
+      "scheme_id": "20097557",
+      "block": "Biswan",
+      "scada_name": "STP RUSHEN 0062",
+      "jjm_name": "RUOHEN JJM SCHEME"
+    },
+    "20011890": {
+      "scheme_id": "20011890",
+      "block": "Pisawan",
+      "scada_name": "STP RUSTAMNAGAR 0023",
+      "jjm_name": "RUSTAM NAGAR"
+    },
+    "20013431": {
+      "scheme_id": "20013431",
+      "block": "Machrehta",
+      "scada_name": "STP SAKRARA 0002",
+      "jjm_name": "Sakrara"
+    },
+    "20099317": {
+      "scheme_id": "20099317",
+      "block": "Khairabad",
+      "scada_name": "STP SALIMPUR ALI RAZA 0073",
+      "jjm_name": "SALEMPUR ALI RAZA JJM SCHEME"
+    },
+    "20059143": {
+      "scheme_id": "20059143",
+      "block": "Rampur Mathura",
+      "scada_name": "STP SAMANPUR MAFI 0037",
+      "jjm_name": ""
+    },
+    "20078029": {
+      "scheme_id": "20078029",
+      "block": "Behta",
+      "scada_name": "STP SAMOULIA DARAPUR 0176",
+      "jjm_name": "Samoliya & Darapur Water Supply Scheme"
+    },
+    "20010764": {
+      "scheme_id": "20010764",
+      "block": "Maholi",
+      "scada_name": "STP SAMRAWAN 0067",
+      "jjm_name": "Semrawa"
+    },
+    "20033586": {
+      "scheme_id": "20033586",
+      "block": "Biswan",
+      "scada_name": "STP SANKARPUR 0163",
+      "jjm_name": "Shankarpur Water Supply Scheme"
+    },
+    "20037307": {
+      "scheme_id": "20037307",
+      "block": "Khairabad",
+      "scada_name": "STP SARAIBHAAT 0134",
+      "jjm_name": "Sarai Bhat"
+    },
+    "20086577": {
+      "scheme_id": "20086577",
+      "block": "Pahala",
+      "scada_name": "STP SARAIYA BALDEV 0040",
+      "jjm_name": "Saraiya Baldev Singh & Sirauli Water Supply Scheme"
+    },
+    "20026352": {
+      "scheme_id": "20026352",
+      "block": "Biswan",
+      "scada_name": "STP SARAIYA MIRZAPUR 0075",
+      "jjm_name": "Sariya Mirzapur Water Supply Scheme"
+    },
+    "20066354": {
+      "scheme_id": "20066354",
+      "block": "Pahala",
+      "scada_name": "STP SARAIYA SHANKARBUX 0019",
+      "jjm_name": "Saraiya Shankar Bux Water Supply Scheme"
+    },
+    "20068530": {
+      "scheme_id": "20068530",
+      "block": "Biswan",
+      "scada_name": "STP SARAIYAMAFI 0198",
+      "jjm_name": "Bhagwanpur Mafi, Ruknapur & Saraiyan Mafi Water Supply Scheme"
+    },
+    "20077983": {
+      "scheme_id": "20077983",
+      "block": "Kasmanda",
+      "scada_name": "STP SARAWA JALALPUR 0094",
+      "jjm_name": "Sarwa Jalalpur Water Supply Scheme"
+    },
+    "20019544": {
+      "scheme_id": "20019544",
+      "block": "Parsendi",
+      "scada_name": "STP SARIAYA UNCHA KHERA 0032",
+      "jjm_name": "Saraiya Uchakhera"
+    },
+    "20097811": {
+      "scheme_id": "20097811",
+      "block": "Pahala",
+      "scada_name": "STP SEMRA 0200",
+      "jjm_name": "SEMRA JJM SCHEME"
+    },
+    "20015857": {
+      "scheme_id": "20015857",
+      "block": "Rampur Mathura",
+      "scada_name": "STP SEMRI 0131",
+      "jjm_name": "SEMRI"
+    },
+    "20013424": {
+      "scheme_id": "20013424",
+      "block": "Machrehta",
+      "scada_name": "STP SESENDI 0141",
+      "jjm_name": "Sisondi Water Supply Scheme"
+    },
+    "20100034": {
+      "scheme_id": "20100034",
+      "block": "Mahmudabad",
+      "scada_name": "STP SHAHPUR 0158",
+      "jjm_name": "SHAHPUR JJM SCHEME"
+    },
+    "20066628": {
+      "scheme_id": "20066628",
+      "block": "Biswan",
+      "scada_name": "STP SHIVTHANA 0021",
+      "jjm_name": "Shivthana Water Supply Scheme"
+    },
+    "20019561": {
+      "scheme_id": "20019561",
+      "block": "Maholi",
+      "scada_name": "STP SIGHAURA 0114",
+      "jjm_name": "Sighaura"
+    },
+    "20098414": {
+      "scheme_id": "20098414",
+      "block": "Rampur Mathura",
+      "scada_name": "STP SIRKUNDA 0203",
+      "jjm_name": "SIRKUNDA JJM WATER SUPPLY SCHEME"
+    },
+    "20068413": {
+      "scheme_id": "20068413",
+      "block": "Biswan",
+      "scada_name": "STP SIRSAKHURD 0199",
+      "jjm_name": "Sirsa Khurd Water Supply Scheme"
+    },
+    "20099631": {
+      "scheme_id": "20099631",
+      "block": "Pahala",
+      "scada_name": "STP SIURA PALIYA 0181",
+      "jjm_name": "Shivra & Paliya Water Supply Scheme"
+    },
+    "20019570": {
+      "scheme_id": "20019570",
+      "block": "Mahmudabad",
+      "scada_name": "STP SUKAIPUR 0007",
+      "jjm_name": "SUKAIPUR"
+    },
+    "20016045": {
+      "scheme_id": "20016045",
+      "block": "Biswan",
+      "scada_name": "STP SUKHAWA KALAN 0124",
+      "jjm_name": "Sukhawakala"
+    },
+    "20037098": {
+      "scheme_id": "20037098",
+      "block": "Hargaon",
+      "scada_name": "STP SULTANPUR 0133",
+      "jjm_name": "SULTANPUR"
+    },
+    "20033577": {
+      "scheme_id": "20033577",
+      "block": "Machrehta",
+      "scada_name": "STP SURJANPUR 0009",
+      "jjm_name": "Surjanpur Water Supply Scheme"
+    },
+    "20099986": {
+      "scheme_id": "20099986",
+      "block": "Laharpur",
+      "scada_name": "STP TANDA SALAR 0124",
+      "jjm_name": "TANDA SALAR JJM SCHEME"
+    },
+    "20077771": {
+      "scheme_id": "20077771",
+      "block": "Sidhauli",
+      "scada_name": "STP TEDAI KALA 0003",
+      "jjm_name": "Tadaikala Water Supply Scheme"
+    },
+    "20078078": {
+      "scheme_id": "20078078",
+      "block": "Sidhauli",
+      "scada_name": "STP TEDAIKHURD 0059",
+      "jjm_name": "Tadaikhurd Water Supply Scheme"
+    },
+    "20011884": {
+      "scheme_id": "20011884",
+      "block": "Biswan",
+      "scada_name": "STP TENDUA 0020",
+      "jjm_name": "Tenduwa Water Supply Scheme"
+    },
+    "20098427": {
+      "scheme_id": "20098427",
+      "block": "Kasmanda",
+      "scada_name": "STP THANAPATTI 0071",
+      "jjm_name": "THANAPATTI JJM SCHEME"
+    },
+    "20099970": {
+      "scheme_id": "20099970",
+      "block": "Pahala",
+      "scada_name": "STP THATHERIYA 0145",
+      "jjm_name": "THETHERIA JJM SCHEME"
+    },
+    "20098416": {
+      "scheme_id": "20098416",
+      "block": "Ealiya",
+      "scada_name": "STP TIKAR BAHADURPUR 0148",
+      "jjm_name": "TIKAR BAHADURPUR JJM SCHEME"
+    },
+    "20099487": {
+      "scheme_id": "20099487",
+      "block": "Biswan",
+      "scada_name": "STP TIKRA 0091",
+      "jjm_name": "Tikara water Supply Scheme"
+    },
+    "20064800": {
+      "scheme_id": "20064800",
+      "block": "Machrehta",
+      "scada_name": "STP UMRAPUR 0056",
+      "jjm_name": "Umrapur Water Supply Scheme"
+    },
+    "20062967": {
+      "scheme_id": "20062967",
+      "block": "Mahmudabad",
+      "scada_name": "STP USMANPUR 0185",
+      "jjm_name": "Usmanpur Water Supply Scheme"
+    },
+    "20097229": {
+      "scheme_id": "20097229",
+      "block": "Biswan",
+      "scada_name": "STP BANNIRAI 0214",
+      "jjm_name": "BANNI RAI JJM SCHEME"
+    },
+    "20031338": {
+      "scheme_id": "20031338",
+      "block": "Pisawan",
+      "scada_name": "STP BANSI 0215",
+      "jjm_name": "Bansi Water Supply Scheme"
+    },
+    "20058917": {
+      "scheme_id": "20058917",
+      "block": "Hargaon",
+      "scada_name": "STP POKHARA PATTI KATESAR 0213",
+      "jjm_name": "Pokhara & Patti Katesar"
+    },
+    "20019529": {
+      "scheme_id": "20019529",
+      "block": "Biswan",
+      "scada_name": "STP TEWLA 0217",
+      "jjm_name": "TEWLA"
+    },
+    "20099543": {
+      "scheme_id": "20099543",
+      "block": "Khairabad",
+      "scada_name": "STP SAHAJALALPUR SULTANPUR 0218",
+      "jjm_name": "Shah Jalapur & Sultanpur Kamaicha"
+    },
+    "20033638": {
+      "scheme_id": "20033638",
+      "block": "Pisawan",
+      "scada_name": "STP NEODIYA 0219",
+      "jjm_name": "Neodia Water Supply Scheme"
+    },
+    "20019543": {
+      "scheme_id": "20019543",
+      "block": "Maholi",
+      "scada_name": "STP KATIGRA 0220",
+      "jjm_name": "Kathigara"
+    },
+    "20013347": {
+      "scheme_id": "20013347",
+      "block": "Biswan",
+      "scada_name": "STP MANPUR 0221",
+      "jjm_name": "Manpur"
+    },
+    "20016050": {
+      "scheme_id": "20016050",
+      "block": "Biswan",
+      "scada_name": "STP KOTRA 0222",
+      "jjm_name": "KOTRA"
+    },
+    "20019534": {
+      "scheme_id": "20019534",
+      "block": "Biswan",
+      "scada_name": "STP NAKARA 0223",
+      "jjm_name": "Nakara"
+    },
+    "20067503": {
+      "scheme_id": "20067503",
+      "block": "Behta",
+      "scada_name": "STP SUMER 0224",
+      "jjm_name": ""
+    },
+    "20099972": {
+      "scheme_id": "20099972",
+      "block": "Sidhauli",
+      "scada_name": "STP ALMAPUR 0225",
+      "jjm_name": "ALMAPUR JJM SCHEME"
+    },
+    "20097711": {
+      "scheme_id": "20097711",
+      "block": "Kasmanda",
+      "scada_name": "STP MAHOTTEPUR 0226",
+      "jjm_name": "MAHOTTEPUR JJM SCHEME"
+    },
+    "20019553": {
+      "scheme_id": "20019553",
+      "block": "Pisawan",
+      "scada_name": "STP KAITHULIYA 0227",
+      "jjm_name": ""
+    },
+    "8362881": {
+      "scheme_id": "8362881",
+      "block": "Mahmudabad",
+      "scada_name": "STP BABUPUR 0228",
+      "jjm_name": "BABUPUR"
+    },
+    "20099482": {
+      "scheme_id": "20099482",
+      "block": "Reusa",
+      "scada_name": "STP BAJEHARA 0229",
+      "jjm_name": "Bajehra water supply scheme"
+    },
+    "20062980": {
+      "scheme_id": "20062980",
+      "block": "Mahmudabad",
+      "scada_name": "STP RAMDWARI 0230",
+      "jjm_name": "Ramdawari Water Supply Scheme"
+    },
+    "20078130": {
+      "scheme_id": "20078130",
+      "block": "Pahala",
+      "scada_name": "STP AKBARPUR 0231",
+      "jjm_name": "Akbapur Water Supply Scheme"
+    },
+    "20016389": {
+      "scheme_id": "20016389",
+      "block": "Pahala",
+      "scada_name": "STP GULAULI 0232",
+      "jjm_name": ""
+    },
+    "20068344": {
+      "scheme_id": "20068344",
+      "block": "Rampur Mathura",
+      "scada_name": "STP GAURIA BAKAR NAGAR 0234",
+      "jjm_name": ""
+    },
+    "20099546": {
+      "scheme_id": "20099546",
+      "block": "Reusa",
+      "scada_name": "STP BAMBHIYA 0235",
+      "jjm_name": ""
+    },
+    "20099995": {
+      "scheme_id": "20099995",
+      "block": "Reusa",
+      "scada_name": "STP RANGAWA0236",
+      "jjm_name": "RANGWA JJM SCHEME"
+    },
+    "20088943": {
+      "scheme_id": "20088943",
+      "block": "Laharpur",
+      "scada_name": "STP SARIFPURTALHA 0237",
+      "jjm_name": ""
+    },
+    "20098007": {
+      "scheme_id": "20098007",
+      "block": "Pahala",
+      "scada_name": "STP SISHTHIPUR 0233",
+      "jjm_name": ""
+    },
+    "20098387": {
+      "scheme_id": "20098387",
+      "block": "Biswan",
+      "scada_name": "",
+      "jjm_name": "SALEMPUR JJM SCHEME"
+    },
+    "20099538": {
+      "scheme_id": "20099538",
+      "block": "Ealiya",
+      "scada_name": "",
+      "jjm_name": "Umarsa, Narwahanpur & Kamoliya Water Supply Scheme"
+    }
+  },
+  "by_scada_name": {
+    "stp bambhura 0154": {
+      "scheme_id": "8362183",
+      "block": "Kasmanda"
+    },
+    "stp kinhoti 0051": {
+      "scheme_id": "20062921",
+      "block": "Machrehta"
+    },
+    "stp rasulpur 0135": {
+      "scheme_id": "20078406",
+      "block": "Sakran"
+    },
+    "stp adawal khurd 0207": {
+      "scheme_id": "20066346",
+      "block": "Parsendi"
+    },
+    "stp adilpur 0173": {
+      "scheme_id": "20089158",
+      "block": "Machrehta"
+    },
+    "stp adori 0047": {
+      "scheme_id": "20097559",
+      "block": "Maholi"
+    },
+    "stp agaiya 0144": {
+      "scheme_id": "20058241",
+      "block": "Mahmudabad"
+    },
+    "stp ahmadpur jaat 0103": {
+      "scheme_id": "20068502",
+      "block": "Sidhauli"
+    },
+    "stp akhtiyarpur 0140": {
+      "scheme_id": "20097354",
+      "block": "Hargaon"
+    },
+    "stp aksoha 0042": {
+      "scheme_id": "20099989",
+      "block": "Reusa"
+    },
+    "stp albada 0186": {
+      "scheme_id": "20089155",
+      "block": "Sidhauli"
+    },
+    "stp ambi 0033": {
+      "scheme_id": "20066338",
+      "block": "Pisawan"
+    },
+    "stp amiliya 0065": {
+      "scheme_id": "20058106",
+      "block": "Maholi"
+    },
+    "stp andhana & sandhana 0072": {
+      "scheme_id": "20078023",
+      "block": "Kasmanda"
+    },
+    "stp anogi 0107": {
+      "scheme_id": "20019538",
+      "block": "Machrehta"
+    },
+    "stp arthana 0031": {
+      "scheme_id": "20066330",
+      "block": "Pisawan"
+    },
+    "stp ashrafpur 0142": {
+      "scheme_id": "20089143",
+      "block": "Biswan"
+    },
+    "stp badagaon 0206": {
+      "scheme_id": "20016304",
+      "block": "Parsendi"
+    },
+    "stp bahlol nagar 0146": {
+      "scheme_id": "20058411",
+      "block": "Rampur Mathura"
+    },
+    "stp bahoranpur 0194": {
+      "scheme_id": "20097554",
+      "block": "Machrehta"
+    },
+    "stp baj nager 0080": {
+      "scheme_id": "20066310",
+      "block": "Pisawan"
+    },
+    "stp balpur 0147": {
+      "scheme_id": "20053854",
+      "block": "Gondlamau"
+    },
+    "stp baniyani 0138": {
+      "scheme_id": "20097867",
+      "block": "Sidhauli"
+    },
+    "stp barepara 0096": {
+      "scheme_id": "8362972",
+      "block": "Machrehta"
+    },
+    "stp barkherawa 0170": {
+      "scheme_id": "20098440",
+      "block": "Pisawan"
+    },
+    "stp barsandhia 0089": {
+      "scheme_id": "20016396",
+      "block": "Machrehta"
+    },
+    "stp basawanpur dafra 0205": {
+      "scheme_id": "20059158",
+      "block": "Rampur Mathura"
+    },
+    "stp bechwal 0099": {
+      "scheme_id": "20051552",
+      "block": "Pisawan"
+    },
+    "stp belhiya 0071": {
+      "scheme_id": "20025169",
+      "block": "Misrikh"
+    },
+    "stp benipur 0155": {
+      "scheme_id": "20077988",
+      "block": "Biswan"
+    },
+    "stp beniyapur kotra 0121": {
+      "scheme_id": "20089178",
+      "block": "Pisawan"
+    },
+    "stp berasapur 0132": {
+      "scheme_id": "20100015",
+      "block": "Sidhauli"
+    },
+    "stp bhadebhar 0008": {
+      "scheme_id": "20016409",
+      "block": "Machrehta"
+    },
+    "stp bhagwantpur 0013": {
+      "scheme_id": "20016442",
+      "block": "Pahala"
+    },
+    "stp bheekhpur 0174": {
+      "scheme_id": "20058890",
+      "block": "Hargaon"
+    },
+    "stp bhethra madho 0054": {
+      "scheme_id": "20065163",
+      "block": "Pahala"
+    },
+    "stp bhinani 0189": {
+      "scheme_id": "20084292",
+      "block": "Biswan"
+    },
+    "stp bhitaura 0084": {
+      "scheme_id": "20019564",
+      "block": "Mahmudabad"
+    },
+    "stp bhudkudi 0063": {
+      "scheme_id": "20099955",
+      "block": "Biswan"
+    },
+    "stp bhurkhura 0070": {
+      "scheme_id": "20106985",
+      "block": "Maholi"
+    },
+    "stp bidnapur grand 0066": {
+      "scheme_id": "20064802",
+      "block": "Maholi"
+    },
+    "stp bijamau 0057": {
+      "scheme_id": "20053904",
+      "block": "Machrehta"
+    },
+    "stp binaura 0196": {
+      "scheme_id": "20098401",
+      "block": "Misrikh"
+    },
+    "stp bishun nager 0074": {
+      "scheme_id": "20068543",
+      "block": "Khairabad"
+    },
+    "stp brahmau kala 139": {
+      "scheme_id": "20089174",
+      "block": "Pisawan"
+    },
+    "stp bramhawali 0167": {
+      "scheme_id": "20013289",
+      "block": "Maholi"
+    },
+    "stp budhanpur 0159": {
+      "scheme_id": "20053868",
+      "block": "Hargaon"
+    },
+    "stp budhnapur 0188": {
+      "scheme_id": "20098407",
+      "block": "Biswan"
+    },
+    "stp chaharpur 0191": {
+      "scheme_id": "20101411",
+      "block": "Biswan"
+    },
+    "stp chandpur ladhoni 0179": {
+      "scheme_id": "20098447",
+      "block": "Rampur Mathura"
+    },
+    "stp changapur 0143": {
+      "scheme_id": "20084329",
+      "block": "Mahmudabad"
+    },
+    "stp chaudiya jalalpur 0095": {
+      "scheme_id": "20064787",
+      "block": "Kasmanda"
+    },
+    "stp chirulla 0035": {
+      "scheme_id": "20016581",
+      "block": "Pisawan"
+    },
+    "stp chitrehtia 0058": {
+      "scheme_id": "20097734",
+      "block": "Machrehta"
+    },
+    "stp chunka 0041": {
+      "scheme_id": "20065169",
+      "block": "Pahala"
+    },
+    "stp dadevra 0017": {
+      "scheme_id": "20016400",
+      "block": "Machrehta"
+    },
+    "stp dalmau 0027": {
+      "scheme_id": "20099518",
+      "block": "Pahala"
+    },
+    "stp daranagar 0126": {
+      "scheme_id": "20098406",
+      "block": "Laharpur"
+    },
+    "stp davindapur 0180": {
+      "scheme_id": "20066242",
+      "block": "Rampur Mathura"
+    },
+    "stp dengra 0165": {
+      "scheme_id": "20053895",
+      "block": "Machrehta"
+    },
+    "stp deoria 0078": {
+      "scheme_id": "20084458",
+      "block": "Maholi"
+    },
+    "stp devkali 0123": {
+      "scheme_id": "20068373",
+      "block": "Pisawan"
+    },
+    "stp dhakiya 0192": {
+      "scheme_id": "20016529",
+      "block": "Machrehta"
+    },
+    "stp dhakiya kala 0209": {
+      "scheme_id": "20066300",
+      "block": "Pisawan"
+    },
+    "stp dhimaura 0127": {
+      "scheme_id": "20097819",
+      "block": "Parsendi"
+    },
+    "stp dhokalganj bheera 0092": {
+      "scheme_id": "20016462",
+      "block": "Biswan"
+    },
+    "stp dhudhra 0122": {
+      "scheme_id": "20099974",
+      "block": "Parsendi"
+    },
+    "stp dikauli 0106": {
+      "scheme_id": "20097377",
+      "block": "Pahala"
+    },
+    "stp dostpur takela 0153": {
+      "scheme_id": "20097239",
+      "block": "Laharpur"
+    },
+    "stp esha nager 0079": {
+      "scheme_id": "20016456",
+      "block": "Maholi"
+    },
+    "stp evota 0088": {
+      "scheme_id": "20053881",
+      "block": "Machrehta"
+    },
+    "stp faridpur 0111": {
+      "scheme_id": "20089142",
+      "block": "Pisawan"
+    },
+    "stp firozpur 0083": {
+      "scheme_id": "20016410",
+      "block": "Machrehta"
+    },
+    "stp firozpur kandura 0039": {
+      "scheme_id": "20067583",
+      "block": "Pahala"
+    },
+    "stp gadhi 0109": {
+      "scheme_id": "20097713",
+      "block": "Parsendi"
+    },
+    "stp gadhirawan 0102": {
+      "scheme_id": "20099510",
+      "block": "Sidhauli"
+    },
+    "stp garhi 0172": {
+      "scheme_id": "20016071",
+      "block": "Machrehta"
+    },
+    "stp gaura 0036": {
+      "scheme_id": "20019550",
+      "block": "Pisawan"
+    },
+    "stp gaura arjunpur 0211": {
+      "scheme_id": "20067859",
+      "block": "Parsendi"
+    },
+    "stp gujiya 0046": {
+      "scheme_id": "20011968",
+      "block": "Maholi"
+    },
+    "stp gularamau 137": {
+      "scheme_id": "20099644",
+      "block": "Mahmudabad"
+    },
+    "stp gursanda 0175": {
+      "scheme_id": "20099527",
+      "block": "Pisawan"
+    },
+    "stp hariya 0030": {
+      "scheme_id": "20033615",
+      "block": "Pisawan"
+    },
+    "stp heerapur 0055": {
+      "scheme_id": "20060316",
+      "block": "Sidhauli"
+    },
+    "stp heerapur 0164": {
+      "scheme_id": "20019539",
+      "block": "Machrehta"
+    },
+    "stp heerpur and puranpur 0044": {
+      "scheme_id": "20078156",
+      "block": "Kasmanda"
+    },
+    "stp husainpur 0085": {
+      "scheme_id": "20097797",
+      "block": "Pahala"
+    },
+    "stp jalalpur 0157": {
+      "scheme_id": "20099533",
+      "block": "Biswan"
+    },
+    "stp jalsapur 0023": {
+      "scheme_id": "20019579",
+      "block": "Pisawan"
+    },
+    "stp jamuniya 0208": {
+      "scheme_id": "20064824",
+      "block": "Maholi"
+    },
+    "stp jatpurwa 0025": {
+      "scheme_id": "20061709",
+      "block": "Machrehta"
+    },
+    "stp jiginya 0112": {
+      "scheme_id": "20033627",
+      "block": "Pisawan"
+    },
+    "stp judawali 0081": {
+      "scheme_id": "20050710",
+      "block": "Pisawan"
+    },
+    "stp kachura 0120": {
+      "scheme_id": "20067878",
+      "block": "Pisawan"
+    },
+    "stp kadhuwapur 0090": {
+      "scheme_id": "20016532",
+      "block": "Machrehta"
+    },
+    "stp kakramau 0060": {
+      "scheme_id": "20013433",
+      "block": "Parsendi"
+    },
+    "stp kalhora 0069": {
+      "scheme_id": "20099966",
+      "block": "Maholi"
+    },
+    "stp kalyanpur 0162": {
+      "scheme_id": "20078041",
+      "block": "Biswan"
+    },
+    "stp kandeliya babhanpur 0212": {
+      "scheme_id": "20058117",
+      "block": "Parsendi"
+    },
+    "stp kanwakhera 0010": {
+      "scheme_id": "20068359",
+      "block": "Khairabad"
+    },
+    "stp kashipur jhakrawa 0169": {
+      "scheme_id": "20100045",
+      "block": "Sidhauli"
+    },
+    "stp katiya 0016": {
+      "scheme_id": "8362973",
+      "block": "Machrehta"
+    },
+    "stp kesra 0026": {
+      "scheme_id": "20026397",
+      "block": "Machrehta"
+    },
+    "stp khairapera 0128": {
+      "scheme_id": "20088973",
+      "block": "Ealiya"
+    },
+    "stp khandaniya 0048": {
+      "scheme_id": "20099522",
+      "block": "Parsendi"
+    },
+    "stp khanpur sadat 0152": {
+      "scheme_id": "20067536",
+      "block": "Laharpur"
+    },
+    "stp kharwaliya 0001": {
+      "scheme_id": "20065913",
+      "block": "Sidhauli"
+    },
+    "stp khojepur 0076": {
+      "scheme_id": "20066284",
+      "block": "Pisawan"
+    },
+    "stp klark nagar 0166": {
+      "scheme_id": "20089140",
+      "block": "Ealiya"
+    },
+    "stp kohrawa 0193": {
+      "scheme_id": "20078385",
+      "block": "Misrikh"
+    },
+    "stp konahito lachirampur 0147": {
+      "scheme_id": "20019568",
+      "block": "Machrehta"
+    },
+    "stp korona 0022": {
+      "scheme_id": "20099525",
+      "block": "Gondlamau"
+    },
+    "stp kourasan 0197": {
+      "scheme_id": "20097231",
+      "block": "Biswan"
+    },
+    "stp kunsara 0006": {
+      "scheme_id": "20019571",
+      "block": "Mahmudabad"
+    },
+    "stp kusalia 0068": {
+      "scheme_id": "20033599",
+      "block": "Maholi"
+    },
+    "stp ladilapur 0183": {
+      "scheme_id": "20065918",
+      "block": "Reusa"
+    },
+    "stp lakhnapur 0130": {
+      "scheme_id": "20088251",
+      "block": "Behta"
+    },
+    "stp lalpur 0161": {
+      "scheme_id": "20013390",
+      "block": "Biswan"
+    },
+    "stp lalpur devariya 0201": {
+      "scheme_id": "20099545",
+      "block": "Mahmudabad"
+    },
+    "stp lohangpur 0178": {
+      "scheme_id": "20099480",
+      "block": "Machrehta"
+    },
+    "stp luktaha 0119": {
+      "scheme_id": "20026162",
+      "block": "Maholi"
+    },
+    "stp madhiya semni 0132": {
+      "scheme_id": "20097804",
+      "block": "Biswan"
+    },
+    "stp madhuapur 0052": {
+      "scheme_id": "8389936",
+      "block": "Machrehta"
+    },
+    "stp madnapur 0061": {
+      "scheme_id": "20099523",
+      "block": "Parsendi"
+    },
+    "stp mahamadpur-01 0077": {
+      "scheme_id": "20033635",
+      "block": "Pisawan"
+    },
+    "stp mahamdapur 0125": {
+      "scheme_id": "20013395",
+      "block": "Biswan"
+    },
+    "stp mahola 0156": {
+      "scheme_id": "20065924",
+      "block": "Reusa"
+    },
+    "stp maithaniya 0034": {
+      "scheme_id": "20088985",
+      "block": "Pisawan"
+    },
+    "stp majgawa khurd 0187": {
+      "scheme_id": "20011924",
+      "block": "Biswan"
+    },
+    "stp majhigaon 0115": {
+      "scheme_id": "20067513",
+      "block": "Hargaon"
+    },
+    "stp mamupur kathela 0190": {
+      "scheme_id": "20099962",
+      "block": "Machrehta"
+    },
+    "stp manpur 1 0087": {
+      "scheme_id": "20088992",
+      "block": "Misrikh"
+    },
+    "stp maraucha bhagipur 0202": {
+      "scheme_id": "20066247",
+      "block": "Rampur Mathura"
+    },
+    "stp meernapur 0050": {
+      "scheme_id": "20099967",
+      "block": "Parsendi"
+    },
+    "stp metukapur 0117": {
+      "scheme_id": "20089153",
+      "block": "Pisawan"
+    },
+    "stp mirzapur daxini 0108": {
+      "scheme_id": "20016453",
+      "block": "Machrehta"
+    },
+    "stp mohhamadpur kln 0038": {
+      "scheme_id": "20019545",
+      "block": "Pahala"
+    },
+    "stp moraniya 0113": {
+      "scheme_id": "20033637",
+      "block": "Pisawan"
+    },
+    "stp mudiyara 0011": {
+      "scheme_id": "20067564",
+      "block": "Misrikh"
+    },
+    "stp mukimpur 0012": {
+      "scheme_id": "20100050",
+      "block": "Sidhauli"
+    },
+    "stp murasani 0100": {
+      "scheme_id": "20019580",
+      "block": "Pisawan"
+    },
+    "stp n mahmoodpur 0086": {
+      "scheme_id": "20016288",
+      "block": "Parsendi"
+    },
+    "stp nabiganj 0204": {
+      "scheme_id": "20019565",
+      "block": "Mahmudabad"
+    },
+    "stp nagrauli 0131": {
+      "scheme_id": "20099486",
+      "block": "Reusa"
+    },
+    "stp narna 0177": {
+      "scheme_id": "20068376",
+      "block": "Behta"
+    },
+    "stp naweda nawagaon 0043": {
+      "scheme_id": "20099532",
+      "block": "Laharpur"
+    },
+    "stp neorajpur 0045": {
+      "scheme_id": "20097790",
+      "block": "Kasmanda"
+    },
+    "stp newada kala 0097": {
+      "scheme_id": "20099563",
+      "block": "Machrehta"
+    },
+    "stp nigamamau 0098": {
+      "scheme_id": "8361216",
+      "block": "Machrehta"
+    },
+    "stp pach devra 0129": {
+      "scheme_id": "20097388",
+      "block": "Sakran"
+    },
+    "stp pachimpur 0150": {
+      "scheme_id": "20078105",
+      "block": "Sidhauli"
+    },
+    "stp pahadapur 0168": {
+      "scheme_id": "20019583",
+      "block": "Mahmudabad"
+    },
+    "stp pahadpur 0182": {
+      "scheme_id": "20098237",
+      "block": "Sidhauli"
+    },
+    "stp pahadpur 0195": {
+      "scheme_id": "20037309",
+      "block": "Machrehta"
+    },
+    "stp para parsadipur 0018": {
+      "scheme_id": "20028530",
+      "block": "Pahala"
+    },
+    "stp para ramnagra 0210": {
+      "scheme_id": "20016251",
+      "block": "Rampur Mathura"
+    },
+    "stp parsada 0082": {
+      "scheme_id": "8362975",
+      "block": "Machrehta"
+    },
+    "stp parsehara 0104": {
+      "scheme_id": "20011872",
+      "block": "Maholi"
+    },
+    "stp parsehra 0149": {
+      "scheme_id": "20034034",
+      "block": "Khairabad"
+    },
+    "stp patti sewai 0184": {
+      "scheme_id": "20019562",
+      "block": "Parsendi"
+    },
+    "stp pendra 0160": {
+      "scheme_id": "20011888",
+      "block": "Biswan"
+    },
+    "stp pipribeni singh 0093": {
+      "scheme_id": "20097401",
+      "block": "Biswan"
+    },
+    "stp pritampur grant 0118": {
+      "scheme_id": "20065134",
+      "block": "Maholi"
+    },
+    "stp rajepara 0105": {
+      "scheme_id": "20019569",
+      "block": "Machrehta"
+    },
+    "stp ramnagar 0110": {
+      "scheme_id": "20037311",
+      "block": "Parsendi"
+    },
+    "stp raseura 0064": {
+      "scheme_id": "20068184",
+      "block": "Khairabad"
+    },
+    "stp rathorepur 0053": {
+      "scheme_id": "20066209",
+      "block": "Machrehta"
+    },
+    "stp ratosiya 0101": {
+      "scheme_id": "20067872",
+      "block": "Pisawan"
+    },
+    "stp raurapur 0049": {
+      "scheme_id": "20058337",
+      "block": "Parsendi"
+    },
+    "stp ravasi 0015": {
+      "scheme_id": "20058348",
+      "block": "Parsendi"
+    },
+    "stp rewan 0136": {
+      "scheme_id": "20084373",
+      "block": "Mahmudabad"
+    },
+    "stp rohila 0014": {
+      "scheme_id": "20058088",
+      "block": "Maholi"
+    },
+    "stp rousingpur 0171": {
+      "scheme_id": "20063288",
+      "block": "Gondlamau"
+    },
+    "stp rushen 0062": {
+      "scheme_id": "20097557",
+      "block": "Biswan"
+    },
+    "stp rustamnagar 0023": {
+      "scheme_id": "20011890",
+      "block": "Pisawan"
+    },
+    "stp sakrara 0002": {
+      "scheme_id": "20013431",
+      "block": "Machrehta"
+    },
+    "stp salimpur ali raza 0073": {
+      "scheme_id": "20099317",
+      "block": "Khairabad"
+    },
+    "stp samanpur mafi 0037": {
+      "scheme_id": "20059143",
+      "block": "Rampur Mathura"
+    },
+    "stp samoulia darapur 0176": {
+      "scheme_id": "20078029",
+      "block": "Behta"
+    },
+    "stp samrawan 0067": {
+      "scheme_id": "20010764",
+      "block": "Maholi"
+    },
+    "stp sankarpur 0163": {
+      "scheme_id": "20033586",
+      "block": "Biswan"
+    },
+    "stp saraibhaat 0134": {
+      "scheme_id": "20037307",
+      "block": "Khairabad"
+    },
+    "stp saraiya baldev 0040": {
+      "scheme_id": "20086577",
+      "block": "Pahala"
+    },
+    "stp saraiya mirzapur 0075": {
+      "scheme_id": "20026352",
+      "block": "Biswan"
+    },
+    "stp saraiya shankarbux 0019": {
+      "scheme_id": "20066354",
+      "block": "Pahala"
+    },
+    "stp saraiyamafi 0198": {
+      "scheme_id": "20068530",
+      "block": "Biswan"
+    },
+    "stp sarawa jalalpur 0094": {
+      "scheme_id": "20077983",
+      "block": "Kasmanda"
+    },
+    "stp sariaya uncha khera 0032": {
+      "scheme_id": "20019544",
+      "block": "Parsendi"
+    },
+    "stp semra 0200": {
+      "scheme_id": "20097811",
+      "block": "Pahala"
+    },
+    "stp semri 0131": {
+      "scheme_id": "20015857",
+      "block": "Rampur Mathura"
+    },
+    "stp sesendi 0141": {
+      "scheme_id": "20013424",
+      "block": "Machrehta"
+    },
+    "stp shahpur 0158": {
+      "scheme_id": "20100034",
+      "block": "Mahmudabad"
+    },
+    "stp shivthana 0021": {
+      "scheme_id": "20066628",
+      "block": "Biswan"
+    },
+    "stp sighaura 0114": {
+      "scheme_id": "20019561",
+      "block": "Maholi"
+    },
+    "stp sirkunda 0203": {
+      "scheme_id": "20098414",
+      "block": "Rampur Mathura"
+    },
+    "stp sirsakhurd 0199": {
+      "scheme_id": "20068413",
+      "block": "Biswan"
+    },
+    "stp siura paliya 0181": {
+      "scheme_id": "20099631",
+      "block": "Pahala"
+    },
+    "stp sukaipur 0007": {
+      "scheme_id": "20019570",
+      "block": "Mahmudabad"
+    },
+    "stp sukhawa kalan 0124": {
+      "scheme_id": "20016045",
+      "block": "Biswan"
+    },
+    "stp sultanpur 0133": {
+      "scheme_id": "20037098",
+      "block": "Hargaon"
+    },
+    "stp surjanpur 0009": {
+      "scheme_id": "20033577",
+      "block": "Machrehta"
+    },
+    "stp tanda salar 0124": {
+      "scheme_id": "20099986",
+      "block": "Laharpur"
+    },
+    "stp tedai kala 0003": {
+      "scheme_id": "20077771",
+      "block": "Sidhauli"
+    },
+    "stp tedaikhurd 0059": {
+      "scheme_id": "20078078",
+      "block": "Sidhauli"
+    },
+    "stp tendua 0020": {
+      "scheme_id": "20011884",
+      "block": "Biswan"
+    },
+    "stp thanapatti 0071": {
+      "scheme_id": "20098427",
+      "block": "Kasmanda"
+    },
+    "stp thatheriya 0145": {
+      "scheme_id": "20099970",
+      "block": "Pahala"
+    },
+    "stp tikar bahadurpur 0148": {
+      "scheme_id": "20098416",
+      "block": "Ealiya"
+    },
+    "stp tikra 0091": {
+      "scheme_id": "20099487",
+      "block": "Biswan"
+    },
+    "stp umrapur 0056": {
+      "scheme_id": "20064800",
+      "block": "Machrehta"
+    },
+    "stp usmanpur 0185": {
+      "scheme_id": "20062967",
+      "block": "Mahmudabad"
+    },
+    "stp bannirai 0214": {
+      "scheme_id": "20097229",
+      "block": "Biswan"
+    },
+    "stp bansi 0215": {
+      "scheme_id": "20031338",
+      "block": "Pisawan"
+    },
+    "stp pokhara patti katesar 0213": {
+      "scheme_id": "20058917",
+      "block": "Hargaon"
+    },
+    "stp tewla 0217": {
+      "scheme_id": "20019529",
+      "block": "Biswan"
+    },
+    "stp sahajalalpur sultanpur 0218": {
+      "scheme_id": "20099543",
+      "block": "Khairabad"
+    },
+    "stp neodiya 0219": {
+      "scheme_id": "20033638",
+      "block": "Pisawan"
+    },
+    "stp katigra 0220": {
+      "scheme_id": "20019543",
+      "block": "Maholi"
+    },
+    "stp manpur 0221": {
+      "scheme_id": "20013347",
+      "block": "Biswan"
+    },
+    "stp kotra 0222": {
+      "scheme_id": "20016050",
+      "block": "Biswan"
+    },
+    "stp nakara 0223": {
+      "scheme_id": "20019534",
+      "block": "Biswan"
+    },
+    "stp sumer 0224": {
+      "scheme_id": "20067503",
+      "block": "Behta"
+    },
+    "stp almapur 0225": {
+      "scheme_id": "20099972",
+      "block": "Sidhauli"
+    },
+    "stp mahottepur 0226": {
+      "scheme_id": "20097711",
+      "block": "Kasmanda"
+    },
+    "stp kaithuliya 0227": {
+      "scheme_id": "20019553",
+      "block": "Pisawan"
+    },
+    "stp babupur 0228": {
+      "scheme_id": "8362881",
+      "block": "Mahmudabad"
+    },
+    "stp bajehara 0229": {
+      "scheme_id": "20099482",
+      "block": "Reusa"
+    },
+    "stp ramdwari 0230": {
+      "scheme_id": "20062980",
+      "block": "Mahmudabad"
+    },
+    "stp akbarpur 0231": {
+      "scheme_id": "20078130",
+      "block": "Pahala"
+    },
+    "stp gulauli 0232": {
+      "scheme_id": "20016389",
+      "block": "Pahala"
+    },
+    "stp gauria bakar nagar 0234": {
+      "scheme_id": "20068344",
+      "block": "Rampur Mathura"
+    },
+    "stp bambhiya 0235": {
+      "scheme_id": "20099546",
+      "block": "Reusa"
+    },
+    "stp rangawa0236": {
+      "scheme_id": "20099995",
+      "block": "Reusa"
+    },
+    "stp sarifpurtalha 0237": {
+      "scheme_id": "20088943",
+      "block": "Laharpur"
+    },
+    "stp sishthipur 0233": {
+      "scheme_id": "20098007",
+      "block": "Pahala"
+    }
+  },
+  "by_jjm_name": {
+    "bambhaura water supply scheme": {
+      "scheme_id": "8362183",
+      "block": "Kasmanda"
+    },
+    "kinhoti water supply scheme": {
+      "scheme_id": "20062921",
+      "block": "Machrehta"
+    },
+    "orajhar & rasoolpur baksh water supply scheme": {
+      "scheme_id": "20078406",
+      "block": "Sakran"
+    },
+    "arhawal khurd & masumpur water supply scheme": {
+      "scheme_id": "20066346",
+      "block": "Parsendi"
+    },
+    "adilpur water supply scheme": {
+      "scheme_id": "20089158",
+      "block": "Machrehta"
+    },
+    "adhauri jjm scheme": {
+      "scheme_id": "20097559",
+      "block": "Maholi"
+    },
+    "agaiyya water supply scheme": {
+      "scheme_id": "20058241",
+      "block": "Mahmudabad"
+    },
+    "ahmadpur jat water supply scheme": {
+      "scheme_id": "20068502",
+      "block": "Sidhauli"
+    },
+    "akhatyarpur jjm scheme": {
+      "scheme_id": "20097354",
+      "block": "Hargaon"
+    },
+    "aksoha jjm scheme": {
+      "scheme_id": "20099989",
+      "block": "Reusa"
+    },
+    "muzaffarpur and albada water supply scheme": {
+      "scheme_id": "20089155",
+      "block": "Sidhauli"
+    },
+    "aambi water supply scheme": {
+      "scheme_id": "20066338",
+      "block": "Pisawan"
+    },
+    "amlia": {
+      "scheme_id": "20058106",
+      "block": "Maholi"
+    },
+    "sandhana & andhana water supply scheme": {
+      "scheme_id": "20078023",
+      "block": "Kasmanda"
+    },
+    "anogi": {
+      "scheme_id": "20019538",
+      "block": "Machrehta"
+    },
+    "arthana water supply scheme": {
+      "scheme_id": "20066330",
+      "block": "Pisawan"
+    },
+    "ashrafpur water supply scheme": {
+      "scheme_id": "20089143",
+      "block": "Biswan"
+    },
+    "badagaon": {
+      "scheme_id": "20016304",
+      "block": "Parsendi"
+    },
+    "bahlol nagar": {
+      "scheme_id": "20058411",
+      "block": "Rampur Mathura"
+    },
+    "bahoranpur jjm scheme": {
+      "scheme_id": "20097554",
+      "block": "Machrehta"
+    },
+    "baj nagar water supply scheme": {
+      "scheme_id": "20066310",
+      "block": "Pisawan"
+    },
+    "balpur water supply scheme": {
+      "scheme_id": "20053854",
+      "block": "Gondlamau"
+    },
+    "baniyani jjm scheme": {
+      "scheme_id": "20097867",
+      "block": "Sidhauli"
+    },
+    "barepara water supply scheme": {
+      "scheme_id": "8362972",
+      "block": "Machrehta"
+    },
+    "barkheria jjm scheme": {
+      "scheme_id": "20098440",
+      "block": "Pisawan"
+    },
+    "barsandhiya": {
+      "scheme_id": "20016396",
+      "block": "Machrehta"
+    },
+    "basawanpur & dafra": {
+      "scheme_id": "20059158",
+      "block": "Rampur Mathura"
+    },
+    "bchhaval water supply scheme": {
+      "scheme_id": "20051552",
+      "block": "Pisawan"
+    },
+    "boenipur water supply scheme": {
+      "scheme_id": "20077988",
+      "block": "Biswan"
+    },
+    "bersapur jjm scheme": {
+      "scheme_id": "20100015",
+      "block": "Sidhauli"
+    },
+    "bhadebhar": {
+      "scheme_id": "20016409",
+      "block": "Machrehta"
+    },
+    "bhagwantpur": {
+      "scheme_id": "20016442",
+      "block": "Pahala"
+    },
+    "bhikhpur": {
+      "scheme_id": "20058890",
+      "block": "Hargaon"
+    },
+    "banehra birbal & bhethra madho water supply scheme": {
+      "scheme_id": "20065163",
+      "block": "Pahala"
+    },
+    "bhinani water supply scheme": {
+      "scheme_id": "20084292",
+      "block": "Biswan"
+    },
+    "bhurkuri jjm scheme": {
+      "scheme_id": "20099955",
+      "block": "Biswan"
+    },
+    "bhurkura jjm scheme": {
+      "scheme_id": "20106985",
+      "block": "Maholi"
+    },
+    "bidnapur grant & umaria water supply scheme": {
+      "scheme_id": "20064802",
+      "block": "Maholi"
+    },
+    "bijuamau water supply scheme": {
+      "scheme_id": "20053904",
+      "block": "Machrehta"
+    },
+    "binaura jjm water supply scheme": {
+      "scheme_id": "20098401",
+      "block": "Misrikh"
+    },
+    "bisun nagar & sarai yusuf water supply scheme": {
+      "scheme_id": "20068543",
+      "block": "Khairabad"
+    },
+    "brihmauli": {
+      "scheme_id": "20013289",
+      "block": "Maholi"
+    },
+    "budhanpur water supply scheme": {
+      "scheme_id": "20053868",
+      "block": "Hargaon"
+    },
+    "budhanpur jjm water supply scheme": {
+      "scheme_id": "20098407",
+      "block": "Biswan"
+    },
+    "chaharpur jjm scheme": {
+      "scheme_id": "20101411",
+      "block": "Biswan"
+    },
+    "chandpur lohauni jjm scheme": {
+      "scheme_id": "20098447",
+      "block": "Rampur Mathura"
+    },
+    "chhangapur water supply scheme": {
+      "scheme_id": "20084329",
+      "block": "Mahmudabad"
+    },
+    "chauriya & jalalpur water supply scheme": {
+      "scheme_id": "20064787",
+      "block": "Kasmanda"
+    },
+    "chirhulla": {
+      "scheme_id": "20016581",
+      "block": "Pisawan"
+    },
+    "chitrehta jjm scheme": {
+      "scheme_id": "20097734",
+      "block": "Machrehta"
+    },
+    "behma & chunka water supply scheme": {
+      "scheme_id": "20065169",
+      "block": "Pahala"
+    },
+    "dadevra": {
+      "scheme_id": "20016400",
+      "block": "Machrehta"
+    },
+    "dalmau, mawaiya & rampur bhujang water supply scheme": {
+      "scheme_id": "20099518",
+      "block": "Pahala"
+    },
+    "daranagar jjm scheme": {
+      "scheme_id": "20098406",
+      "block": "Laharpur"
+    },
+    "dengara water supply scheme": {
+      "scheme_id": "20053895",
+      "block": "Machrehta"
+    },
+    "deoriya water supply scheme": {
+      "scheme_id": "20084458",
+      "block": "Maholi"
+    },
+    "devkali water supply scheme": {
+      "scheme_id": "20068373",
+      "block": "Pisawan"
+    },
+    "dhakiya": {
+      "scheme_id": "20016529",
+      "block": "Machrehta"
+    },
+    "dhakhiya kala water supply scheme": {
+      "scheme_id": "20066300",
+      "block": "Pisawan"
+    },
+    "dhimaura jjm scheme": {
+      "scheme_id": "20097819",
+      "block": "Parsendi"
+    },
+    "bheera": {
+      "scheme_id": "20016462",
+      "block": "Biswan"
+    },
+    "dughara jjm scheme": {
+      "scheme_id": "20099974",
+      "block": "Parsendi"
+    },
+    "dikauli jjm scheme": {
+      "scheme_id": "20097377",
+      "block": "Pahala"
+    },
+    "dostpur jjm scheme": {
+      "scheme_id": "20097239",
+      "block": "Laharpur"
+    },
+    "esanagar": {
+      "scheme_id": "20016456",
+      "block": "Maholi"
+    },
+    "etova water supply scheme": {
+      "scheme_id": "20053881",
+      "block": "Machrehta"
+    },
+    "faridpur water supply scheme": {
+      "scheme_id": "20089142",
+      "block": "Pisawan"
+    },
+    "firozpur": {
+      "scheme_id": "20016410",
+      "block": "Machrehta"
+    },
+    "firozpur & kandaura water supply scheme": {
+      "scheme_id": "20067583",
+      "block": "Pahala"
+    },
+    "gadhi jjm scheme": {
+      "scheme_id": "20097713",
+      "block": "Parsendi"
+    },
+    "garhirawa akhora & sarsauli water supply scheme": {
+      "scheme_id": "20099510",
+      "block": "Sidhauli"
+    },
+    "garhi": {
+      "scheme_id": "20016071",
+      "block": "Machrehta"
+    },
+    "gaura": {
+      "scheme_id": "20019550",
+      "block": "Pisawan"
+    },
+    "gaura arjunpur water supply scheme": {
+      "scheme_id": "20067859",
+      "block": "Parsendi"
+    },
+    "gujia": {
+      "scheme_id": "20011968",
+      "block": "Maholi"
+    },
+    "gulramau water supply scheme": {
+      "scheme_id": "20099644",
+      "block": "Mahmudabad"
+    },
+    "gursanda water supply scheme": {
+      "scheme_id": "20099527",
+      "block": "Pisawan"
+    },
+    "hariaya water supply scheme": {
+      "scheme_id": "20033615",
+      "block": "Pisawan"
+    },
+    "herapur": {
+      "scheme_id": "20019539",
+      "block": "Machrehta"
+    },
+    "heerapur & puranpur water supply scheme": {
+      "scheme_id": "20078156",
+      "block": "Kasmanda"
+    },
+    "jhasapur": {
+      "scheme_id": "20019579",
+      "block": "Pisawan"
+    },
+    "jamuniya water supply scheme": {
+      "scheme_id": "20064824",
+      "block": "Maholi"
+    },
+    "jatpurwa & rajpur water suppy scheme": {
+      "scheme_id": "20061709",
+      "block": "Machrehta"
+    },
+    "jiginiya water supply scheme": {
+      "scheme_id": "20033627",
+      "block": "Pisawan"
+    },
+    "dudavali water supply scheme": {
+      "scheme_id": "20050710",
+      "block": "Pisawan"
+    },
+    "kachura water supply scheme": {
+      "scheme_id": "20067878",
+      "block": "Pisawan"
+    },
+    "kandwapur": {
+      "scheme_id": "20016532",
+      "block": "Machrehta"
+    },
+    "kakramau": {
+      "scheme_id": "20013433",
+      "block": "Parsendi"
+    },
+    "kolhaura jjm scheme": {
+      "scheme_id": "20099966",
+      "block": "Maholi"
+    },
+    "nipnia mafi & kalyanpur water supply scheme": {
+      "scheme_id": "20078041",
+      "block": "Biswan"
+    },
+    "babhnapur & kandhaulia wss": {
+      "scheme_id": "20058117",
+      "block": "Parsendi"
+    },
+    "kanwakhera water supply scheme": {
+      "scheme_id": "20068359",
+      "block": "Khairabad"
+    },
+    "kashipur &jhakhrawa jjm scheme": {
+      "scheme_id": "20100045",
+      "block": "Sidhauli"
+    },
+    "katiya": {
+      "scheme_id": "8362973",
+      "block": "Machrehta"
+    },
+    "keshra water supply scheme": {
+      "scheme_id": "20026397",
+      "block": "Machrehta"
+    },
+    "khairapera & bhawanipur kalika bux water supply scheme": {
+      "scheme_id": "20088973",
+      "block": "Ealiya"
+    },
+    "khadaniya water supply scheme": {
+      "scheme_id": "20099522",
+      "block": "Parsendi"
+    },
+    "khanpur sadat water supply scheme": {
+      "scheme_id": "20067536",
+      "block": "Laharpur"
+    },
+    "kharwaliya": {
+      "scheme_id": "20065913",
+      "block": "Sidhauli"
+    },
+    "hadira & khojepur water supply scheme": {
+      "scheme_id": "20066284",
+      "block": "Pisawan"
+    },
+    "damodarpur and klark nagar water supply scheme": {
+      "scheme_id": "20089140",
+      "block": "Ealiya"
+    },
+    "kohrava water supply scheme": {
+      "scheme_id": "20078385",
+      "block": "Misrikh"
+    },
+    "kunehta lachhi rampur": {
+      "scheme_id": "20019568",
+      "block": "Machrehta"
+    },
+    "korauna water supply scheme": {
+      "scheme_id": "20099525",
+      "block": "Gondlamau"
+    },
+    "kunsara": {
+      "scheme_id": "20019571",
+      "block": "Mahmudabad"
+    },
+    "kusaila water supply scheme": {
+      "scheme_id": "20033599",
+      "block": "Maholi"
+    },
+    "ladilapur": {
+      "scheme_id": "20065918",
+      "block": "Reusa"
+    },
+    "lakhanapur water supply scheme": {
+      "scheme_id": "20088251",
+      "block": "Behta"
+    },
+    "lalpur": {
+      "scheme_id": "20013390",
+      "block": "Biswan"
+    },
+    "lalpur & deoriy water supply scheme": {
+      "scheme_id": "20099545",
+      "block": "Mahmudabad"
+    },
+    "lohangpur jjm water supply scheme": {
+      "scheme_id": "20099480",
+      "block": "Machrehta"
+    },
+    "lakthaha water supply scheme": {
+      "scheme_id": "20026162",
+      "block": "Maholi"
+    },
+    "madhiya semri jjm scheme": {
+      "scheme_id": "20097804",
+      "block": "Biswan"
+    },
+    "madhwapur": {
+      "scheme_id": "8389936",
+      "block": "Machrehta"
+    },
+    "madnapur water supply scheme": {
+      "scheme_id": "20099523",
+      "block": "Parsendi"
+    },
+    "mahamdapur": {
+      "scheme_id": "20013395",
+      "block": "Biswan"
+    },
+    "irapur sutauli & mohala water supply scheme": {
+      "scheme_id": "20065924",
+      "block": "Reusa"
+    },
+    "mahtaniya water supply scheme": {
+      "scheme_id": "20088985",
+      "block": "Pisawan"
+    },
+    "manjhigawn khurd": {
+      "scheme_id": "20011924",
+      "block": "Biswan"
+    },
+    "manjhigawn water supply scheme": {
+      "scheme_id": "20067513",
+      "block": "Hargaon"
+    },
+    "mampur khathela jjm scheme": {
+      "scheme_id": "20099962",
+      "block": "Machrehta"
+    },
+    "manpur water supply scheme": {
+      "scheme_id": "20088992",
+      "block": "Misrikh"
+    },
+    "bhagipur, marraucha water supply scheme": {
+      "scheme_id": "20066247",
+      "block": "Rampur Mathura"
+    },
+    "meernagar jjm scheme": {
+      "scheme_id": "20099967",
+      "block": "Parsendi"
+    },
+    "metukapur water supply scheme": {
+      "scheme_id": "20089153",
+      "block": "Pisawan"
+    },
+    "mirzapur daxini": {
+      "scheme_id": "20016453",
+      "block": "Machrehta"
+    },
+    "mohammadpur kala": {
+      "scheme_id": "20019545",
+      "block": "Pahala"
+    },
+    "mudiara water supply scheme": {
+      "scheme_id": "20067564",
+      "block": "Misrikh"
+    },
+    "gadiahasanpur & mukimpur jjm scheme": {
+      "scheme_id": "20100050",
+      "block": "Sidhauli"
+    },
+    "mura sani": {
+      "scheme_id": "20019580",
+      "block": "Pisawan"
+    },
+    "nabiganj": {
+      "scheme_id": "20019565",
+      "block": "Mahmudabad"
+    },
+    "narna water supply scheme": {
+      "scheme_id": "20068376",
+      "block": "Behta"
+    },
+    "nawagaon nevada water supply scheme": {
+      "scheme_id": "20099532",
+      "block": "Laharpur"
+    },
+    "neorajpur jjm scheme": {
+      "scheme_id": "20097790",
+      "block": "Kasmanda"
+    },
+    "newada kala water supply scheme": {
+      "scheme_id": "20099563",
+      "block": "Machrehta"
+    },
+    "nighuamau": {
+      "scheme_id": "8361216",
+      "block": "Machrehta"
+    },
+    "pach dewara jjm scheme": {
+      "scheme_id": "20097388",
+      "block": "Sakran"
+    },
+    "pachimgaon water supply scheme": {
+      "scheme_id": "20078105",
+      "block": "Sidhauli"
+    },
+    "paharapur": {
+      "scheme_id": "20019583",
+      "block": "Mahmudabad"
+    },
+    "paharapur jjm scheme": {
+      "scheme_id": "20098237",
+      "block": "Sidhauli"
+    },
+    "para parsadipur water supply scheme": {
+      "scheme_id": "20028530",
+      "block": "Pahala"
+    },
+    "para ramnagra": {
+      "scheme_id": "20016251",
+      "block": "Rampur Mathura"
+    },
+    "parsada": {
+      "scheme_id": "8362975",
+      "block": "Machrehta"
+    },
+    "parsehara": {
+      "scheme_id": "20011872",
+      "block": "Maholi"
+    },
+    "parsehra": {
+      "scheme_id": "20034034",
+      "block": "Khairabad"
+    },
+    "patti sevai": {
+      "scheme_id": "20019562",
+      "block": "Parsendi"
+    },
+    "pendra": {
+      "scheme_id": "20011888",
+      "block": "Biswan"
+    },
+    "pipri beni singh jjm scheme": {
+      "scheme_id": "20097401",
+      "block": "Biswan"
+    },
+    "pritampur grant water supply scheme": {
+      "scheme_id": "20065134",
+      "block": "Maholi"
+    },
+    "rajepara": {
+      "scheme_id": "20019569",
+      "block": "Machrehta"
+    },
+    "ram nagar": {
+      "scheme_id": "20037311",
+      "block": "Parsendi"
+    },
+    "reseura water supply scheme": {
+      "scheme_id": "20068184",
+      "block": "Khairabad"
+    },
+    "rathourpur water supply scheme": {
+      "scheme_id": "20066209",
+      "block": "Machrehta"
+    },
+    "ratausiya water supply scheme": {
+      "scheme_id": "20067872",
+      "block": "Pisawan"
+    },
+    "rauraur": {
+      "scheme_id": "20058337",
+      "block": "Parsendi"
+    },
+    "rewan water supply scheme": {
+      "scheme_id": "20084373",
+      "block": "Mahmudabad"
+    },
+    "rohila water supply scheme": {
+      "scheme_id": "20058088",
+      "block": "Maholi"
+    },
+    "amatamau & rausinghpur water supply scheme": {
+      "scheme_id": "20063288",
+      "block": "Gondlamau"
+    },
+    "ruohen jjm scheme": {
+      "scheme_id": "20097557",
+      "block": "Biswan"
+    },
+    "rustam nagar": {
+      "scheme_id": "20011890",
+      "block": "Pisawan"
+    },
+    "sakrara": {
+      "scheme_id": "20013431",
+      "block": "Machrehta"
+    },
+    "salempur ali raza jjm scheme": {
+      "scheme_id": "20099317",
+      "block": "Khairabad"
+    },
+    "samoliya & darapur water supply scheme": {
+      "scheme_id": "20078029",
+      "block": "Behta"
+    },
+    "semrawa": {
+      "scheme_id": "20010764",
+      "block": "Maholi"
+    },
+    "shankarpur water supply scheme": {
+      "scheme_id": "20033586",
+      "block": "Biswan"
+    },
+    "sarai bhat": {
+      "scheme_id": "20037307",
+      "block": "Khairabad"
+    },
+    "saraiya baldev singh & sirauli water supply scheme": {
+      "scheme_id": "20086577",
+      "block": "Pahala"
+    },
+    "sariya mirzapur water supply scheme": {
+      "scheme_id": "20026352",
+      "block": "Biswan"
+    },
+    "saraiya shankar bux water supply scheme": {
+      "scheme_id": "20066354",
+      "block": "Pahala"
+    },
+    "bhagwanpur mafi, ruknapur & saraiyan mafi water supply scheme": {
+      "scheme_id": "20068530",
+      "block": "Biswan"
+    },
+    "sarwa jalalpur water supply scheme": {
+      "scheme_id": "20077983",
+      "block": "Kasmanda"
+    },
+    "saraiya uchakhera": {
+      "scheme_id": "20019544",
+      "block": "Parsendi"
+    },
+    "semra jjm scheme": {
+      "scheme_id": "20097811",
+      "block": "Pahala"
+    },
+    "semri": {
+      "scheme_id": "20015857",
+      "block": "Rampur Mathura"
+    },
+    "sisondi water supply scheme": {
+      "scheme_id": "20013424",
+      "block": "Machrehta"
+    },
+    "shahpur jjm scheme": {
+      "scheme_id": "20100034",
+      "block": "Mahmudabad"
+    },
+    "shivthana water supply scheme": {
+      "scheme_id": "20066628",
+      "block": "Biswan"
+    },
+    "sighaura": {
+      "scheme_id": "20019561",
+      "block": "Maholi"
+    },
+    "sirkunda jjm water supply scheme": {
+      "scheme_id": "20098414",
+      "block": "Rampur Mathura"
+    },
+    "sirsa khurd water supply scheme": {
+      "scheme_id": "20068413",
+      "block": "Biswan"
+    },
+    "shivra & paliya water supply scheme": {
+      "scheme_id": "20099631",
+      "block": "Pahala"
+    },
+    "sukaipur": {
+      "scheme_id": "20019570",
+      "block": "Mahmudabad"
+    },
+    "sukhawakala": {
+      "scheme_id": "20016045",
+      "block": "Biswan"
+    },
+    "sultanpur": {
+      "scheme_id": "20037098",
+      "block": "Hargaon"
+    },
+    "surjanpur water supply scheme": {
+      "scheme_id": "20033577",
+      "block": "Machrehta"
+    },
+    "tanda salar jjm scheme": {
+      "scheme_id": "20099986",
+      "block": "Laharpur"
+    },
+    "tadaikala water supply scheme": {
+      "scheme_id": "20077771",
+      "block": "Sidhauli"
+    },
+    "tadaikhurd water supply scheme": {
+      "scheme_id": "20078078",
+      "block": "Sidhauli"
+    },
+    "tenduwa water supply scheme": {
+      "scheme_id": "20011884",
+      "block": "Biswan"
+    },
+    "thanapatti jjm scheme": {
+      "scheme_id": "20098427",
+      "block": "Kasmanda"
+    },
+    "thetheria jjm scheme": {
+      "scheme_id": "20099970",
+      "block": "Pahala"
+    },
+    "tikar bahadurpur jjm scheme": {
+      "scheme_id": "20098416",
+      "block": "Ealiya"
+    },
+    "tikara water supply scheme": {
+      "scheme_id": "20099487",
+      "block": "Biswan"
+    },
+    "umrapur water supply scheme": {
+      "scheme_id": "20064800",
+      "block": "Machrehta"
+    },
+    "usmanpur water supply scheme": {
+      "scheme_id": "20062967",
+      "block": "Mahmudabad"
+    },
+    "banni rai jjm scheme": {
+      "scheme_id": "20097229",
+      "block": "Biswan"
+    },
+    "bansi water supply scheme": {
+      "scheme_id": "20031338",
+      "block": "Pisawan"
+    },
+    "pokhara & patti katesar": {
+      "scheme_id": "20058917",
+      "block": "Hargaon"
+    },
+    "tewla": {
+      "scheme_id": "20019529",
+      "block": "Biswan"
+    },
+    "shah jalapur & sultanpur kamaicha": {
+      "scheme_id": "20099543",
+      "block": "Khairabad"
+    },
+    "neodia water supply scheme": {
+      "scheme_id": "20033638",
+      "block": "Pisawan"
+    },
+    "kathigara": {
+      "scheme_id": "20019543",
+      "block": "Maholi"
+    },
+    "manpur": {
+      "scheme_id": "20013347",
+      "block": "Biswan"
+    },
+    "kotra": {
+      "scheme_id": "20016050",
+      "block": "Biswan"
+    },
+    "nakara": {
+      "scheme_id": "20019534",
+      "block": "Biswan"
+    },
+    "almapur jjm scheme": {
+      "scheme_id": "20099972",
+      "block": "Sidhauli"
+    },
+    "mahottepur jjm scheme": {
+      "scheme_id": "20097711",
+      "block": "Kasmanda"
+    },
+    "babupur": {
+      "scheme_id": "8362881",
+      "block": "Mahmudabad"
+    },
+    "bajehra water supply scheme": {
+      "scheme_id": "20099482",
+      "block": "Reusa"
+    },
+    "ramdawari water supply scheme": {
+      "scheme_id": "20062980",
+      "block": "Mahmudabad"
+    },
+    "akbapur water supply scheme": {
+      "scheme_id": "20078130",
+      "block": "Pahala"
+    },
+    "rangwa jjm scheme": {
+      "scheme_id": "20099995",
+      "block": "Reusa"
+    },
+    "salempur jjm scheme": {
+      "scheme_id": "20098387",
+      "block": "Biswan"
+    },
+    "umarsa, narwahanpur & kamoliya water supply scheme": {
+      "scheme_id": "20099538",
+      "block": "Ealiya"
+    }
+  },
+  "blocks": [
+    "Behta",
+    "Biswan",
+    "Ealiya",
+    "Gondlamau",
+    "Hargaon",
+    "Kasmanda",
+    "Khairabad",
+    "Laharpur",
+    "Machrehta",
+    "Mahmudabad",
+    "Maholi",
+    "Misrikh",
+    "Pahala",
+    "Parsendi",
+    "Pisawan",
+    "Rampur Mathura",
+    "Reusa",
+    "Sakran",
+    "Sidhauli"
+  ]
+}
