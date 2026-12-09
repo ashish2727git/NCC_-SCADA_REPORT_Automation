@@ -89,7 +89,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='Ashish_Kumar_NexusSyncPro_v18.2',
+    name='Ashish_Kumar_NexusSyncPro_v18.3',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

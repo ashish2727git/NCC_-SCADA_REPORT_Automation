@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.2"
+CLIENT_VERSION = "18.3"
 BASE_RUNTIME_VER = "18.1"
 
 # ── SAFE HOT-PATCH LOADER (runs ~200 KB code patches without replacing full EXE) ──
@@ -281,6 +281,321 @@ CLR_TREE_SEL= _T["TREE_SEL"]
 # Telegram Bot Config
 TG_BASE = "https://api.telegram.org/bot"
 CRED_FILE = os.path.join(_BASE_DIR, "bot_credentials.json")
+
+
+class _ExcelTreeController:
+    """Reusable Excel-style column filter & sort controller for any ttk.Treeview."""
+
+    def __init__(self, tree, parent_win, base_headers, sr_no_col="sr_no", on_render=None):
+        self.tree = tree
+        self.parent_win = parent_win
+        self.base_headers = dict(base_headers)  # {col_id: display_label}
+        self.sr_no_col = sr_no_col
+        self.on_render = on_render
+        self.all_rows = []
+        self.col_filters = {}  # {col_id: set_of_str_values}
+        self.sort_col = None
+        self.sort_rev = False
+        self._active_popover = None
+        self._bind_headings()
+
+    def update_columns(self, new_base_headers):
+        self.base_headers = dict(new_base_headers)
+        self.col_filters = {c: v for c, v in self.col_filters.items() if c in self.base_headers}
+        if self.sort_col not in self.base_headers:
+            self.sort_col = None
+            self.sort_rev = False
+        self._bind_headings()
+
+    def _bind_headings(self):
+        for col_id in self.base_headers:
+            self.tree.heading(col_id, command=lambda c=col_id: self.open_column_menu(c))
+        self._update_heading_labels()
+
+    def _update_heading_labels(self):
+        for col_id, base_txt in self.base_headers.items():
+            suffix = ""
+            if self.sort_col == col_id:
+                suffix += " ▲" if not self.sort_rev else " ▼"
+            if col_id in self.col_filters:
+                suffix += " [F]"
+            suffix += " ▾"
+            try:
+                self.tree.heading(col_id, text=f"{base_txt}{suffix}")
+            except Exception:
+                pass
+
+    def _smart_sort_key(self, val):
+        s = "" if val is None else str(val).strip()
+        if not s or s in ("No recent data", "Not Set", "N/A"):
+            return (2, 0, "")
+        # Numeric check
+        try:
+            return (0, float(s.replace(",", "")), "")
+        except ValueError:
+            pass
+        # Date/time check
+        for fmt in ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y %I:%M %p", "%d-%b-%Y %I:%M %p",
+                    "%d-%m-%Y %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%H:%M"):
+            try:
+                return (0, datetime.strptime(s, fmt).timestamp(), "")
+            except ValueError:
+                pass
+        return (1, 0, s.lower())
+
+    def set_rows(self, rows):
+        self.all_rows = [tuple(r) for r in rows]
+        self.render()
+
+    def render(self):
+        cols = list(self.base_headers.keys())
+        col_idx_map = {c: i for i, c in enumerate(cols)}
+
+        filtered = []
+        for row in self.all_rows:
+            keep = True
+            for f_col, allowed in self.col_filters.items():
+                idx = col_idx_map.get(f_col)
+                if idx is not None and idx < len(row):
+                    val_str = "" if row[idx] is None else str(row[idx]).strip()
+                    if val_str not in allowed:
+                        keep = False
+                        break
+            if keep:
+                filtered.append(list(row))
+
+        if self.sort_col and self.sort_col in col_idx_map:
+            s_idx = col_idx_map[self.sort_col]
+            filtered.sort(
+                key=lambda r: self._smart_sort_key(r[s_idx] if s_idx < len(r) else ""),
+                reverse=self.sort_rev
+            )
+
+        sr_idx = col_idx_map.get(self.sr_no_col)
+        self.tree.delete(*self.tree.get_children())
+        for i, row in enumerate(filtered, 1):
+            if sr_idx is not None and sr_idx < len(row):
+                row[sr_idx] = i
+            self.tree.insert("", "end", values=tuple(row))
+
+        self._update_heading_labels()
+        if self.on_render:
+            try:
+                self.on_render(len(filtered), len(self.all_rows))
+            except Exception:
+                pass
+
+    def _close_popover(self):
+        if self._active_popover is not None:
+            try:
+                if self._active_popover.winfo_exists():
+                    self._active_popover.destroy()
+            except Exception:
+                pass
+            self._active_popover = None
+
+    def open_column_menu(self, col_id):
+        self._close_popover()
+        cols = list(self.base_headers.keys())
+        if col_id not in cols:
+            return
+        col_idx = cols.index(col_id)
+        col_idx_map = {c: i for i, c in enumerate(cols)}
+
+        # Compute unique values from rows matching OTHER active column filters (Excel cascading)
+        value_counts = {}
+        for row in self.all_rows:
+            keep = True
+            for f_col, allowed in self.col_filters.items():
+                if f_col == col_id:
+                    continue
+                idx = col_idx_map.get(f_col)
+                if idx is not None and idx < len(row):
+                    if str(row[idx]).strip() not in allowed:
+                        keep = False
+                        break
+            if keep and col_idx < len(row):
+                v = "" if row[col_idx] is None else str(row[col_idx]).strip()
+                value_counts[v] = value_counts.get(v, 0) + 1
+
+        sorted_vals = sorted(value_counts.keys(), key=self._smart_sort_key)
+
+        pop = ctk.CTkToplevel(self.parent_win)
+        self._active_popover = pop
+        pop.title(f"Filter: {self.base_headers[col_id]}")
+        pop.resizable(False, False)
+        pop.configure(fg_color="#0f172a")
+        pop.lift()
+        pop.focus_force()
+
+        pw, ph = 300, 440
+        px = self.parent_win.winfo_pointerx()
+        py = self.parent_win.winfo_pointery()
+        sw = self.parent_win.winfo_screenwidth()
+        sh = self.parent_win.winfo_screenheight()
+        if px + pw > sw - 10:
+            px = max(10, sw - pw - 10)
+        if py + ph > sh - 40:
+            py = max(10, sh - ph - 40)
+        pop.geometry(f"{pw}x{ph}+{px}+{py}")
+        pop.bind("<Escape>", lambda e: self._close_popover())
+
+        # Header
+        hdr = ctk.CTkFrame(pop, fg_color="#1e293b", corner_radius=0)
+        hdr.pack(fill="x")
+        ctk.CTkLabel(
+            hdr, text=f"Filter & Sort: {self.base_headers[col_id]}",
+            font=("Segoe UI", 11, "bold"), text_color="#38bdf8"
+        ).pack(side="left", padx=10, pady=7)
+        ctk.CTkButton(
+            hdr, text="✕", width=26, height=24, fg_color="transparent",
+            hover_color="#334155", text_color="#cbd5e1", command=self._close_popover
+        ).pack(side="right", padx=6, pady=4)
+
+        # Sort buttons
+        sort_row = ctk.CTkFrame(pop, fg_color="transparent")
+        sort_row.pack(fill="x", padx=10, pady=(8, 4))
+
+        def do_sort(rev):
+            self.sort_col = col_id
+            self.sort_rev = rev
+            self.render()
+            self._close_popover()
+
+        ctk.CTkButton(
+            sort_row, text="▲ Sort A → Z", height=28, fg_color="#1e293b",
+            hover_color="#0284c7", text_color="#f1f5f9", font=("Segoe UI", 10, "bold"),
+            command=lambda: do_sort(False)
+        ).pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ctk.CTkButton(
+            sort_row, text="▼ Sort Z → A", height=28, fg_color="#1e293b",
+            hover_color="#0284c7", text_color="#f1f5f9", font=("Segoe UI", 10, "bold"),
+            command=lambda: do_sort(True)
+        ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+
+        # Clear filter row
+        clr_row = ctk.CTkFrame(pop, fg_color="transparent")
+        clr_row.pack(fill="x", padx=10, pady=(0, 6))
+
+        def clear_this():
+            self.col_filters.pop(col_id, None)
+            self.render()
+            self._close_popover()
+
+        def clear_all():
+            self.col_filters.clear()
+            self.sort_col = None
+            self.sort_rev = False
+            self.render()
+            self._close_popover()
+
+        ctk.CTkButton(
+            clr_row, text="Clear Column Filter", height=24, fg_color="#334155",
+            hover_color="#475569", text_color="#f8fafc", font=("Segoe UI", 9, "bold"),
+            command=clear_this
+        ).pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ctk.CTkButton(
+            clr_row, text="Clear All Filters", height=24, fg_color="#7f1d1d",
+            hover_color="#991b1b", text_color="#fecaca", font=("Segoe UI", 9, "bold"),
+            command=clear_all
+        ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+
+        # Search box inside popover
+        val_search_var = tk.StringVar()
+        val_search = ctk.CTkEntry(
+            pop, placeholder_text="🔍 Search values...", height=28,
+            fg_color="#1e293b", border_color="#334155", text_color="#f1f5f9",
+            textvariable=val_search_var
+        )
+        val_search.pack(fill="x", padx=10, pady=(0, 6))
+
+        # Checkbox list
+        current_allowed = self.col_filters.get(col_id)
+        val_vars = {}
+        for v in sorted_vals:
+            checked = True if current_allowed is None else (v in current_allowed)
+            val_vars[v] = tk.BooleanVar(value=checked)
+
+        select_all_var = tk.BooleanVar(value=all(var.get() for var in val_vars.values()) if val_vars else True)
+
+        def on_toggle_all():
+            state = select_all_var.get()
+            q = val_search_var.get().strip().lower()
+            for v, var in val_vars.items():
+                disp = "(Blanks)" if v == "" else v
+                if not q or q in disp.lower():
+                    var.set(state)
+
+        ctk.CTkCheckBox(
+            pop, text=f"(Select All) [{len(sorted_vals)}]", variable=select_all_var,
+            command=on_toggle_all, font=("Segoe UI", 10, "bold"), text_color="#38bdf8",
+            checkbox_width=18, checkbox_height=18
+        ).pack(anchor="w", padx=14, pady=(0, 4))
+
+        scroll_box = ctk.CTkScrollableFrame(pop, fg_color="#1e293b", corner_radius=6)
+        scroll_box.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+
+        cb_widgets = {}
+
+        def rebuild_checkboxes(*_):
+            for w in scroll_box.winfo_children():
+                w.destroy()
+            cb_widgets.clear()
+            q = val_search_var.get().strip().lower()
+            shown = 0
+            for v in sorted_vals:
+                disp = "(Blanks)" if v == "" else v
+                if q and q not in disp.lower():
+                    continue
+                shown += 1
+                if shown > 250:
+                    ctk.CTkLabel(
+                        scroll_box, text=f"...and {len(sorted_vals) - 250} more (refine search)",
+                        font=("Segoe UI", 9, "italic"), text_color="#94a3b8"
+                    ).pack(anchor="w", padx=6, pady=4)
+                    break
+                label_txt = f"{disp} ({value_counts[v]})"
+                if len(label_txt) > 36:
+                    label_txt = label_txt[:33] + "..."
+                cb = ctk.CTkCheckBox(
+                    scroll_box, text=label_txt, variable=val_vars[v],
+                    font=("Segoe UI", 10), text_color="#e2e8f0",
+                    checkbox_width=16, checkbox_height=16
+                )
+                cb.pack(anchor="w", padx=6, pady=2)
+                cb_widgets[v] = cb
+
+        val_search_var.trace_add("write", rebuild_checkboxes)
+        rebuild_checkboxes()
+
+        # Bottom Apply / Cancel
+        btn_row = ctk.CTkFrame(pop, fg_color="transparent")
+        btn_row.pack(fill="x", padx=10, pady=(0, 10))
+
+        def apply_filter():
+            selected = {v for v, var in val_vars.items() if var.get()}
+            if len(selected) == len(val_vars):
+                self.col_filters.pop(col_id, None)
+            else:
+                self.col_filters[col_id] = selected
+            self.render()
+            self._close_popover()
+
+        ctk.CTkButton(
+            btn_row, text="Apply Filter", height=30, fg_color="#0ea5e9",
+            hover_color="#0284c7", text_color="#0f172a", font=("Segoe UI", 10, "bold"),
+            command=apply_filter
+        ).pack(side="left", fill="x", expand=True, padx=(0, 4))
+
+        ctk.CTkButton(
+            btn_row, text="Cancel", height=30, fg_color="#334155",
+            hover_color="#475569", text_color="#f1f5f9", font=("Segoe UI", 10),
+            command=self._close_popover
+        ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+
+        val_search.focus()
 
 
 class NexusSyncPro(ctk.CTk):
@@ -2518,11 +2833,11 @@ del "%~f0"
             self.history_tree = ttk.Treeview(self.grid_frame, columns=cols, show="headings", style="Nexus.Treeview")
             self.history_tree.grid(row=1, column=0, sticky="nsew")
 
-            self.history_tree.heading("sr_no", text="Sr.No", command=lambda: self.sort_history_column("sr_no", False))
-            self.history_tree.column("sr_no", width=55, minwidth=50, anchor="center")
+            history_headers = {"sr_no": "Sr.No"}
             for col in df.columns:
-                self.history_tree.heading(col, text=str(col), command=lambda c=col: self.sort_history_column(c, False))
+                history_headers[col] = str(col)
                 self.history_tree.column(col, width=150, minwidth=80, anchor="w")
+            self.history_tree.column("sr_no", width=55, minwidth=50, anchor="center")
 
             v_scroll = ctk.CTkScrollbar(self.grid_frame, orientation="vertical", command=self.history_tree.yview)
             v_scroll.grid(row=1, column=1, sticky="ns")
@@ -2541,15 +2856,18 @@ del "%~f0"
             search_var = tk.StringVar()
             search_entry = ctk.CTkEntry(top_frame, textvariable=search_var, placeholder_text="🔍 Search rows...", width=200, height=24)
             search_entry.grid(row=0, column=1, sticky="e")
+
+            history_ctrl = _ExcelTreeController(self.history_tree, self, history_headers, sr_no_col="sr_no")
             
             def filter_tree(*args):
                 query = search_var.get().strip().lower()
-                self.history_tree.delete(*self.history_tree.get_children())
+                rows_out = []
                 for idx, row in enumerate(df.values, 1):
                     vals = [idx] + ["" if pd.isna(x) else str(x) for x in row]
                     if query and not any(query in str(v).lower() for v in vals):
                         continue
-                    self.history_tree.insert("", "end", values=vals)
+                    rows_out.append(vals)
+                history_ctrl.set_rows(rows_out)
                     
             search_var.trace_add("write", filter_tree)
             filter_tree()
@@ -2629,11 +2947,11 @@ del "%~f0"
             self.history_tree = ttk.Treeview(self.grid_frame, columns=cols, show="headings", style="Nexus.Treeview")
             self.history_tree.grid(row=1, column=0, sticky="nsew")
             
-            self.history_tree.heading("sr_no", text="Sr. No.", command=lambda: self.sort_history_column("sr_no", False))
+            history_headers = {"sr_no": "Sr. No."}
             self.history_tree.column("sr_no", width=60, minwidth=60, anchor="center")
             
             for col in self.loaded_df.columns:
-                self.history_tree.heading(col, text=str(col), command=lambda c=col: self.sort_history_column(c, False))
+                history_headers[col] = str(col)
                 self.history_tree.column(col, width=150, minwidth=100, anchor="w")
                 
             v_scroll = ctk.CTkScrollbar(self.grid_frame, orientation="vertical", command=self.history_tree.yview)
@@ -2647,15 +2965,18 @@ del "%~f0"
             search_var = tk.StringVar()
             search_entry = ctk.CTkEntry(top_frame, textvariable=search_var, placeholder_text="🔍 Search rows...", width=200, height=24)
             search_entry.grid(row=0, column=1, sticky="e")
+
+            history_ctrl = _ExcelTreeController(self.history_tree, self, history_headers, sr_no_col="sr_no")
             
             def filter_tree(*args):
                 query = search_var.get().strip().lower()
-                self.history_tree.delete(*self.history_tree.get_children())
+                rows_out = []
                 for idx, row in enumerate(self.loaded_df.values, 1):
                     vals = [idx] + ["" if pd.isna(x) else str(x) for x in row]
                     if query and not any(query in str(v).lower() for v in vals):
                         continue
-                    self.history_tree.insert("", "end", values=vals)
+                    rows_out.append(vals)
+                history_ctrl.set_rows(rows_out)
                     
             search_var.trace_add("write", filter_tree)
             filter_tree()
@@ -2956,47 +3277,34 @@ del "%~f0"
         )
         block_dropdown.pack(side="left", padx=(0, 10))
         
-        # Define sorting logic
-        def sort_column(col, reverse):
-            l = [(tree.set(k, col), k) for k in tree.get_children("")]
-            if col == "sr_no":
-                try:
-                    l.sort(key=lambda t: int(t[0]), reverse=reverse)
-                except ValueError:
-                    l.sort(key=lambda t: t[0], reverse=reverse)
-            elif col == "timestamp":
-                def parse_dt(val):
-                    if val == "No recent data" or not val:
-                        return datetime.min
-                    for fmt in ("%d-%m-%Y %H:%M:%S", "%d-%m-%Y %I:%M %p", "%d-%m-%Y %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
-                        try:
-                            return datetime.strptime(val, fmt)
-                        except ValueError:
-                            pass
-                    return datetime.min
-                l.sort(key=lambda t: parse_dt(t[0]), reverse=reverse)
-            else:
-                l.sort(key=lambda t: t[0].lower(), reverse=reverse)
+        base_headers_5 = {
+            "sr_no": "Sr. No.",
+            "scheme_id": "OHT Code / Scheme ID",
+            "name": "Scheme / Gram Panchayat Name",
+            "block_name": "Block Name",
+            "timestamp": "Last Data Receive Date",
+        }
+        base_headers_7 = {
+            "sr_no": "Sr. No.",
+            "scheme_id": "OHT Code / Scheme ID",
+            "name": "Scheme / Gram Panchayat Name",
+            "block_name": "Block Name",
+            "operator_name": "Operator Name",
+            "operator_phone": "Operator Phone",
+            "timestamp": "Last Data Receive Date",
+        }
 
-            for index, (val, k) in enumerate(l):
-                tree.move(k, "", index)
-                tree.set(k, "sr_no", index + 1)
-                
-            tree.heading(col, command=lambda: sort_column(col, not reverse))
-
-        # Define headings
-        tree.heading("sr_no", text="Sr. No.", command=lambda: sort_column("sr_no", False))
-        tree.heading("scheme_id", text="OHT Code / Scheme ID", command=lambda: sort_column("scheme_id", False))
-        tree.heading("name", text="Scheme / Gram Panchayat Name", command=lambda: sort_column("name", False))
-        tree.heading("block_name", text="Block Name", command=lambda: sort_column("block_name", False))
-        tree.heading("timestamp", text="Last Data Receive Date", command=lambda: sort_column("timestamp", False))
-        
         # Define columns layout
         tree.column("sr_no", width=60, minwidth=60, anchor="center")
         tree.column("scheme_id", width=140, minwidth=100, anchor="center")
         tree.column("name", width=340, minwidth=240, anchor="w")
         tree.column("block_name", width=140, minwidth=100, anchor="w")
         tree.column("timestamp", width=200, minwidth=140, anchor="w")
+
+        excel_ctrl = _ExcelTreeController(
+            tree, popup, base_headers_5, sr_no_col="sr_no",
+            on_render=lambda m, _t: header_lbl.configure(text=f"{title} (Filtered: {m} / Total: {len(items)})")
+        )
         
         # Scrollbars (Vertical & Horizontal Grid Layout)
         table_frame.rowconfigure(0, weight=1)
@@ -3016,10 +3324,7 @@ del "%~f0"
         def update_list(*args):
             query = search_var.get().strip().lower()
             sel_block = block_filter_var.get()
-            
-            # Clear old rows
-            tree.delete(*tree.get_children())
-            
+            rows_out = []
             matched_count = 0
             for it in items:
                 name_str = str(it)
@@ -3061,9 +3366,6 @@ del "%~f0"
                     op_name = ""
                     op_phone = ""
                     clean_gp = clean_key(name_str)
-                    
-                    op_name = ""
-                    op_phone = ""
                     m_op = ops_by_id_map.get(id_str) if id_str else None
                     if not m_op:
                         m_op = ops_by_name_map.get(" ".join(name_str.lower().split()))
@@ -3081,23 +3383,14 @@ del "%~f0"
                                     op_name = o_info.get("operator_name", "")
                                     op_phone = o_info.get("phone_number", "")
                                     break
-                    tree.insert("", "end", values=(idx, id_str, name_str, block_str, op_name, op_phone, time_str))
+                    rows_out.append((idx, id_str, name_str, block_str, op_name, op_phone, time_str))
                 else:
-                    tree.insert("", "end", values=(idx, id_str, name_str, block_str, time_str))
-                
-            header_lbl.configure(text=f"{title} (Filtered: {matched_count} / Total: {len(items)})")
+                    rows_out.append((idx, id_str, name_str, block_str, time_str))
+            excel_ctrl.set_rows(rows_out)
 
         def on_toggle_op():
             if show_op_var.get():
                 tree.configure(columns=("sr_no", "scheme_id", "name", "block_name", "operator_name", "operator_phone", "timestamp"))
-                tree.heading("sr_no", text="Sr. No.", command=lambda: sort_column("sr_no", False))
-                tree.heading("scheme_id", text="OHT Code / Scheme ID", command=lambda: sort_column("scheme_id", False))
-                tree.heading("name", text="Scheme / Gram Panchayat Name", command=lambda: sort_column("name", False))
-                tree.heading("block_name", text="Block Name", command=lambda: sort_column("block_name", False))
-                tree.heading("operator_name", text="Operator Name", command=lambda: sort_column("operator_name", False))
-                tree.heading("operator_phone", text="Operator Phone", command=lambda: sort_column("operator_phone", False))
-                tree.heading("timestamp", text="Last Data Receive Date", command=lambda: sort_column("timestamp", False))
-                
                 tree.column("sr_no", width=50, minwidth=50, anchor="center")
                 tree.column("scheme_id", width=120, minwidth=90, anchor="center")
                 tree.column("name", width=220, minwidth=180, anchor="w")
@@ -3105,19 +3398,15 @@ del "%~f0"
                 tree.column("operator_name", width=120, minwidth=100, anchor="w")
                 tree.column("operator_phone", width=110, minwidth=90, anchor="w")
                 tree.column("timestamp", width=150, minwidth=110, anchor="w")
+                excel_ctrl.update_columns(base_headers_7)
             else:
                 tree.configure(columns=("sr_no", "scheme_id", "name", "block_name", "timestamp"))
-                tree.heading("sr_no", text="Sr. No.", command=lambda: sort_column("sr_no", False))
-                tree.heading("scheme_id", text="OHT Code / Scheme ID", command=lambda: sort_column("scheme_id", False))
-                tree.heading("name", text="Scheme / Gram Panchayat Name", command=lambda: sort_column("name", False))
-                tree.heading("block_name", text="Block Name", command=lambda: sort_column("block_name", False))
-                tree.heading("timestamp", text="Last Data Receive Date", command=lambda: sort_column("timestamp", False))
-                
                 tree.column("sr_no", width=60, minwidth=60, anchor="center")
                 tree.column("scheme_id", width=140, minwidth=100, anchor="center")
                 tree.column("name", width=340, minwidth=240, anchor="w")
                 tree.column("block_name", width=140, minwidth=100, anchor="w")
                 tree.column("timestamp", width=200, minwidth=140, anchor="w")
+                excel_ctrl.update_columns(base_headers_5)
                 
             update_list()
 
@@ -4616,32 +4905,26 @@ del "%~f0"
         self.notebook_tree = ttk.Treeview(grid_container, columns=cols, show="headings", style="Notebook.Treeview")
         self.notebook_tree.grid(row=0, column=0, sticky="nsew", padx=(5, 0), pady=(5, 0))
         
-        def _sort_notebook_col(col, reverse):
-            rows = [(self.notebook_tree.set(k, col), k) for k in self.notebook_tree.get_children("")]
-            if col == "sr_no":
-                try:
-                    rows.sort(key=lambda t: int(t[0]), reverse=reverse)
-                except ValueError:
-                    rows.sort(key=lambda t: t[0], reverse=reverse)
-            else:
-                rows.sort(key=lambda t: str(t[0]).lower(), reverse=reverse)
-            for idx, (_, k) in enumerate(rows):
-                self.notebook_tree.move(k, "", idx)
-                self.notebook_tree.set(k, "sr_no", idx + 1)
-            self.notebook_tree.heading(col, command=lambda c=col, r=not reverse: _sort_notebook_col(c, r))
-
-        self.notebook_tree.heading("sr_no", text="Sr. No.", command=lambda: _sort_notebook_col("sr_no", False))
         self.notebook_tree.column("sr_no", width=65, minwidth=60, anchor="center")
-        self.notebook_tree.heading("gp_name", text="Gram Panchayat (GP)", command=lambda: _sort_notebook_col("gp_name", False))
         self.notebook_tree.column("gp_name", width=240, minwidth=180, anchor="w")
-        self.notebook_tree.heading("block_name", text="Block Name", command=lambda: _sort_notebook_col("block_name", False))
         self.notebook_tree.column("block_name", width=150, minwidth=110, anchor="w")
-        self.notebook_tree.heading("operator_name", text="Operator Name", command=lambda: _sort_notebook_col("operator_name", False))
         self.notebook_tree.column("operator_name", width=180, minwidth=130, anchor="w")
-        self.notebook_tree.heading("phone_number", text="Operator Phone", command=lambda: _sort_notebook_col("phone_number", False))
         self.notebook_tree.column("phone_number", width=160, minwidth=120, anchor="w")
-        self.notebook_tree.heading("last_updated", text="Last Updated", command=lambda: _sort_notebook_col("last_updated", False))
         self.notebook_tree.column("last_updated", width=150, minwidth=110, anchor="center")
+
+        self.notebook_excel_ctrl = _ExcelTreeController(
+            self.notebook_tree,
+            self,
+            {
+                "sr_no": "Sr. No.",
+                "gp_name": "Gram Panchayat (GP)",
+                "block_name": "Block Name",
+                "operator_name": "Operator Name",
+                "phone_number": "Operator Phone",
+                "last_updated": "Last Updated",
+            },
+            sr_no_col="sr_no",
+        )
         
         vscroll = ctk.CTkScrollbar(grid_container, orientation="vertical", command=self.notebook_tree.yview)
         vscroll.grid(row=0, column=1, sticky="ns", pady=(5, 0), padx=(0, 4))
@@ -4832,6 +5115,7 @@ del "%~f0"
         sorted_gps = sorted(list(gps))
         search_query = self.op_search_var.get().strip().lower()
         
+        nb_rows = []
         sr_no = 1
         for gp in sorted_gps:
             entry = self.operator_data.get(gp, {})
@@ -4849,8 +5133,13 @@ del "%~f0"
             else:
                 time_str = "Not Set"
                 
-            self.notebook_tree.insert("", "end", values=(sr_no, gp, block, op_name, phone, time_str))
+            nb_rows.append((sr_no, gp, block, op_name, phone, time_str))
             sr_no += 1
+        if hasattr(self, "notebook_excel_ctrl"):
+            self.notebook_excel_ctrl.set_rows(nb_rows)
+        else:
+            for row_vals in nb_rows:
+                self.notebook_tree.insert("", "end", values=row_vals)
 
     def filter_operators(self):
         self.refresh_notebook_table()
@@ -6556,23 +6845,31 @@ del "%~f0"
         tree = ttk.Treeview(grid_inner, columns=cols, show="headings", style="Popup.Treeview")
         tree.pack(side="left", fill="both", expand=True)
         
-        tree.heading("time", text="Time")
         tree.column("time", width=70, anchor="center")
-        tree.heading("flow_rate", text="Flow (m³/h)")
         tree.column("flow_rate", width=75, anchor="center")
-        tree.heading("pump_status", text="Pump")
         tree.column("pump_status", width=65, anchor="center")
-        tree.heading("pressure", text="Press (bar)")
         tree.column("pressure", width=70, anchor="center")
-        tree.heading("water_level", text="Level (m)")
         tree.column("water_level", width=70, anchor="center")
         
         vscroll = ctk.CTkScrollbar(grid_inner, orientation="vertical", command=tree.yview)
         vscroll.pack(side="right", fill="y")
         tree.configure(yscrollcommand=vscroll.set)
-        
-        for r in hourly_records:
-            tree.insert("", "end", values=(r["Time"], r["Flow Rate"], r["Pump Status"], r["Pressure"], r["Water Level"]))
+
+        popup_excel_ctrl = _ExcelTreeController(
+            tree,
+            popup,
+            {
+                "time": "Time",
+                "flow_rate": "Flow (m³/h)",
+                "pump_status": "Pump",
+                "pressure": "Press (bar)",
+                "water_level": "Level (m)",
+            },
+            sr_no_col=None,
+        )
+        popup_excel_ctrl.set_rows(
+            [(r["Time"], r["Flow Rate"], r["Pump Status"], r["Pressure"], r["Water Level"]) for r in hourly_records]
+        )
             
         tree.bind("<Button-3>", lambda event, p=popup: self.show_context_menu(event, tree, "popup", p))
         tree.bind("<Button-2>", lambda event, p=popup: self.show_context_menu(event, tree, "popup", p))
