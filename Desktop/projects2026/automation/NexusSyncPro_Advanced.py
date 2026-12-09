@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.3"
+CLIENT_VERSION = "18.4"
 BASE_RUNTIME_VER = "18.1"
 
 # ── SAFE HOT-PATCH LOADER (runs ~200 KB code patches without replacing full EXE) ──
@@ -2167,12 +2167,45 @@ del "%~f0"
                 pass
         return default_scale
 
+    def _apply_treeview_scaling(self, scale=None):
+        """Scale all ttk.Treeview styles (rowheight, fonts) and column widths to match Global UI Scale."""
+        if scale is None:
+            scale = getattr(self, "_ui_scale", 1.0)
+        try:
+            import tkinter.ttk as ttk
+            style = ttk.Style()
+            rh_main = max(15, int(round(28 * scale)))
+            fs_main = max(7, int(round(10 * scale)))
+            rh_pop = max(14, int(round(24 * scale)))
+            fs_pop = max(7, int(round(9 * scale)))
+
+            for tname in ("Nexus.Treeview", "Notebook.Treeview"):
+                style.configure(tname, rowheight=rh_main, font=("Segoe UI", fs_main))
+                style.configure(f"{tname}.Heading", font=("Segoe UI", fs_main, "bold"))
+            style.configure("Popup.Treeview", rowheight=rh_pop, font=("Segoe UI", fs_pop))
+            style.configure("Popup.Treeview.Heading", font=("Segoe UI", fs_pop, "bold"))
+
+            if hasattr(self, "notebook_tree") and self.notebook_tree.winfo_exists():
+                nb_widths = {
+                    "sr_no": (65, 45),
+                    "gp_name": (240, 120),
+                    "block_name": (150, 80),
+                    "operator_name": (180, 90),
+                    "phone_number": (160, 90),
+                    "last_updated": (150, 85),
+                }
+                for col, (w, mw) in nb_widths.items():
+                    self.notebook_tree.column(col, width=max(35, int(round(w * scale))), minwidth=max(30, int(round(mw * scale))))
+        except Exception:
+            pass
+
     def _set_global_ui_scale(self, scale):
         """Apply and persist global UI scale (0.50 to 1.50) across the whole app."""
         scale = max(0.50, min(1.50, round(float(scale), 2)))
         self._ui_scale = scale
         ctk.set_widget_scaling(scale)
         ctk.set_window_scaling(scale)
+        self._apply_treeview_scaling(scale)
         if hasattr(self, "_ui_scale_var"):
             self._ui_scale_var.set(f"{int(round(scale * 100))}%")
         cfg = {}
@@ -3159,9 +3192,10 @@ del "%~f0"
         popup.focus()
         
         # Center the popup relative to main window
+        sc = getattr(self, "_ui_scale", 1.0)
         popup.update_idletasks()
-        x = self.winfo_x() + (self.winfo_width() // 2) - (900 // 2)
-        y = self.winfo_y() + (self.winfo_height() // 2) - (600 // 2)
+        x = max(10, self.winfo_x() + (self.winfo_width() // 2) - (int(950 * sc) // 2))
+        y = max(10, self.winfo_y() + (self.winfo_height() // 2) - (int(620 * sc) // 2))
         popup.geometry(f"+{x}+{y}")
         
         header_lbl = ctk.CTkLabel(popup, text=f"{title} (Count: {len(items)})", font=("Segoe UI", 14, "bold"), text_color=CLR_CYAN)
@@ -3185,13 +3219,14 @@ del "%~f0"
         style = ttk.Style()
         style.theme_use('clam')
         
+        sc = getattr(self, "_ui_scale", 1.0)
         style.configure("Nexus.Treeview",
                         background="#1e293b",
                         foreground="#f1f5f9",
-                        rowheight=28,
+                        rowheight=max(15, int(round(28 * sc))),
                         fieldbackground="#1e293b",
                         gridcolor="#334155",
-                        font=("Segoe UI", 10))
+                        font=("Segoe UI", max(7, int(round(10 * sc)))))
                         
         style.map("Nexus.Treeview",
                   background=[('selected', '#0ea5e9')],
@@ -3200,7 +3235,7 @@ del "%~f0"
         style.configure("Nexus.Treeview.Heading",
                         background="#0f172a",
                         foreground="#0ea5e9",
-                        font=("Segoe UI", 10, "bold"),
+                        font=("Segoe UI", max(7, int(round(10 * sc))), "bold"),
                         borderwidth=1,
                         bordercolor="#334155")
                         
@@ -3294,12 +3329,20 @@ del "%~f0"
             "timestamp": "Last Data Receive Date",
         }
 
-        # Define columns layout
-        tree.column("sr_no", width=60, minwidth=60, anchor="center")
-        tree.column("scheme_id", width=140, minwidth=100, anchor="center")
-        tree.column("name", width=340, minwidth=240, anchor="w")
-        tree.column("block_name", width=140, minwidth=100, anchor="w")
-        tree.column("timestamp", width=200, minwidth=140, anchor="w")
+        # Define columns layout (scaled to current UI scale)
+        def _sw(w, mw):
+            return max(35, int(round(w * sc))), max(30, int(round(mw * sc)))
+
+        w_sr, mw_sr = _sw(60, 50)
+        w_id, mw_id = _sw(140, 90)
+        w_nm, mw_nm = _sw(340, 160)
+        w_bk, mw_bk = _sw(140, 80)
+        w_ts, mw_ts = _sw(200, 110)
+        tree.column("sr_no", width=w_sr, minwidth=mw_sr, anchor="center")
+        tree.column("scheme_id", width=w_id, minwidth=mw_id, anchor="center")
+        tree.column("name", width=w_nm, minwidth=mw_nm, anchor="w")
+        tree.column("block_name", width=w_bk, minwidth=mw_bk, anchor="w")
+        tree.column("timestamp", width=w_ts, minwidth=mw_ts, anchor="w")
 
         excel_ctrl = _ExcelTreeController(
             tree, popup, base_headers_5, sr_no_col="sr_no",
@@ -3389,23 +3432,34 @@ del "%~f0"
             excel_ctrl.set_rows(rows_out)
 
         def on_toggle_op():
+            cur_sc = getattr(self, "_ui_scale", 1.0)
+            def _cw(w, mw):
+                return max(35, int(round(w * cur_sc))), max(30, int(round(mw * cur_sc)))
             if show_op_var.get():
                 tree.configure(columns=("sr_no", "scheme_id", "name", "block_name", "operator_name", "operator_phone", "timestamp"))
-                tree.column("sr_no", width=50, minwidth=50, anchor="center")
-                tree.column("scheme_id", width=120, minwidth=90, anchor="center")
-                tree.column("name", width=220, minwidth=180, anchor="w")
-                tree.column("block_name", width=110, minwidth=80, anchor="w")
-                tree.column("operator_name", width=120, minwidth=100, anchor="w")
-                tree.column("operator_phone", width=110, minwidth=90, anchor="w")
-                tree.column("timestamp", width=150, minwidth=110, anchor="w")
+                for cid, cw, cmw, anc in (
+                    ("sr_no", 50, 45, "center"),
+                    ("scheme_id", 120, 80, "center"),
+                    ("name", 220, 140, "w"),
+                    ("block_name", 110, 75, "w"),
+                    ("operator_name", 120, 80, "w"),
+                    ("operator_phone", 110, 80, "w"),
+                    ("timestamp", 150, 95, "w"),
+                ):
+                    sw_v, smw_v = _cw(cw, cmw)
+                    tree.column(cid, width=sw_v, minwidth=smw_v, anchor=anc)
                 excel_ctrl.update_columns(base_headers_7)
             else:
                 tree.configure(columns=("sr_no", "scheme_id", "name", "block_name", "timestamp"))
-                tree.column("sr_no", width=60, minwidth=60, anchor="center")
-                tree.column("scheme_id", width=140, minwidth=100, anchor="center")
-                tree.column("name", width=340, minwidth=240, anchor="w")
-                tree.column("block_name", width=140, minwidth=100, anchor="w")
-                tree.column("timestamp", width=200, minwidth=140, anchor="w")
+                for cid, cw, cmw, anc in (
+                    ("sr_no", 60, 50, "center"),
+                    ("scheme_id", 140, 90, "center"),
+                    ("name", 340, 160, "w"),
+                    ("block_name", 140, 80, "w"),
+                    ("timestamp", 200, 110, "w"),
+                ):
+                    sw_v, smw_v = _cw(cw, cmw)
+                    tree.column(cid, width=sw_v, minwidth=smw_v, anchor=anc)
                 excel_ctrl.update_columns(base_headers_5)
                 
             update_list()
@@ -4911,6 +4965,7 @@ del "%~f0"
         self.notebook_tree.column("operator_name", width=180, minwidth=130, anchor="w")
         self.notebook_tree.column("phone_number", width=160, minwidth=120, anchor="w")
         self.notebook_tree.column("last_updated", width=150, minwidth=110, anchor="center")
+        self._apply_treeview_scaling()
 
         self.notebook_excel_ctrl = _ExcelTreeController(
             self.notebook_tree,
@@ -6838,18 +6893,19 @@ del "%~f0"
         import tkinter.ttk as ttk
         style = ttk.Style()
         style.theme_use('clam')
-        style.configure("Popup.Treeview", background=CLR_TREE_BG, foreground=CLR_TREE_FG, rowheight=24, fieldbackground=CLR_TREE_BG, font=("Segoe UI", 9))
-        style.configure("Popup.Treeview.Heading", background=CLR_TREE_HDR, foreground=CLR_CYAN, font=("Segoe UI", 9, "bold"), borderwidth=1, bordercolor=CLR_BORDER)
+        sc = getattr(self, "_ui_scale", 1.0)
+        style.configure("Popup.Treeview", background=CLR_TREE_BG, foreground=CLR_TREE_FG, rowheight=max(14, int(round(24 * sc))), fieldbackground=CLR_TREE_BG, font=("Segoe UI", max(7, int(round(9 * sc)))))
+        style.configure("Popup.Treeview.Heading", background=CLR_TREE_HDR, foreground=CLR_CYAN, font=("Segoe UI", max(7, int(round(9 * sc))), "bold"), borderwidth=1, bordercolor=CLR_BORDER)
         
         cols = ["time", "flow_rate", "pump_status", "pressure", "water_level"]
         tree = ttk.Treeview(grid_inner, columns=cols, show="headings", style="Popup.Treeview")
         tree.pack(side="left", fill="both", expand=True)
         
-        tree.column("time", width=70, anchor="center")
-        tree.column("flow_rate", width=75, anchor="center")
-        tree.column("pump_status", width=65, anchor="center")
-        tree.column("pressure", width=70, anchor="center")
-        tree.column("water_level", width=70, anchor="center")
+        tree.column("time", width=max(40, int(round(70 * sc))), anchor="center")
+        tree.column("flow_rate", width=max(45, int(round(75 * sc))), anchor="center")
+        tree.column("pump_status", width=max(40, int(round(65 * sc))), anchor="center")
+        tree.column("pressure", width=max(40, int(round(70 * sc))), anchor="center")
+        tree.column("water_level", width=max(40, int(round(70 * sc))), anchor="center")
         
         vscroll = ctk.CTkScrollbar(grid_inner, orientation="vertical", command=tree.yview)
         vscroll.pack(side="right", fill="y")
