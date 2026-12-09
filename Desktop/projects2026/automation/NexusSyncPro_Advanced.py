@@ -50,12 +50,45 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.0"
+CLIENT_VERSION = "18.1"
+BASE_RUNTIME_VER = "18.1"
+
+# ── SAFE HOT-PATCH LOADER (runs ~200 KB code patches without replacing full EXE) ──
+_PATCH_DIR = os.path.join(_BASE_DIR, "app_patch")
+_PATCH_META_FILE = os.path.join(_PATCH_DIR, "patch_meta.json")
+if getattr(sys, 'frozen', False) and os.environ.get("NEXUS_PATCH_ACTIVE") != "1":
+    try:
+        if os.path.exists(_PATCH_META_FILE):
+            with open(_PATCH_META_FILE, "r", encoding="utf-8") as _pmf:
+                _pm = json.load(_pmf)
+            _patched_py = os.path.join(_PATCH_DIR, "NexusSyncPro_Advanced.py")
+            if (_pm.get("base_runtime") == BASE_RUNTIME_VER
+                    and os.path.exists(_patched_py)):
+                import hashlib as _hl
+                _h = _hl.sha256()
+                with open(_patched_py, "rb") as _pf:
+                    for _blk in iter(lambda: _pf.read(65536), b""):
+                        _h.update(_blk)
+                if _h.hexdigest().lower() == str(_pm.get("py_sha256", "")).lower():
+                    os.environ["NEXUS_PATCH_ACTIVE"] = "1"
+                    if _PATCH_DIR not in sys.path:
+                        sys.path.insert(0, _PATCH_DIR)
+                    import runpy as _runpy
+                    _runpy.run_path(_patched_py, run_name="__main__")
+                    os._exit(0)
+    except Exception:
+        # Automatic fallback: quarantine broken patch and boot built-in EXE code cleanly
+        os.environ.pop("NEXUS_PATCH_ACTIVE", None)
+        try:
+            if os.path.exists(_PATCH_META_FILE):
+                os.replace(_PATCH_META_FILE, _PATCH_META_FILE + ".bad")
+        except Exception:
+            pass
 
 # ── SELF-HEALING FILENAME UPDATE ──
 try:
     current_exe = sys.executable if getattr(sys, 'frozen', False) else None
-    if current_exe and current_exe.endswith(".exe"):
+    if current_exe and current_exe.endswith(".exe") and os.environ.get("NEXUS_PATCH_ACTIVE") != "1":
         current_name = os.path.basename(current_exe)
         # Extract version from filename using regex
         match = re.search(r'Ashish_Kumar_NexusSyncPro_v([\d\.]+)', current_name)
@@ -897,6 +930,7 @@ class NexusSyncPro(ctk.CTk):
         # Prepare clean environment for the new PyInstaller process
         env = os.environ.copy()
         env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        env.pop("NEXUS_PATCH_ACTIVE", None)
         
         # Remove all PyInstaller-specific environment variables to force
         # the new subprocess to perform a clean boot and extract its files.
@@ -947,6 +981,74 @@ class NexusSyncPro(ctk.CTk):
                 latest_ver = data.get("latest_version", "0.0")
                 current_ver = CLIENT_VERSION
                 if is_newer_version(latest_ver, current_ver):
+                    import hashlib, zipfile
+                    patch_url_path = data.get("patch_url", "")
+                    patch_sha = data.get("patch_sha256", "")
+                    srv_runtime = data.get("base_runtime", "")
+
+                    # ── FAST PATH: ~200 KB App Patch Zip (when base EXE runtime matches) ──
+                    if patch_url_path and srv_runtime == BASE_RUNTIME_VER and getattr(sys, 'frozen', False):
+                        try:
+                            self.safe_log_update(f"[OTA] Patch available: v{latest_ver} (~200 KB). Downloading...")
+                            p_resp = requests.get(f"http://devash.in{patch_url_path}", stream=True, timeout=30)
+                            if p_resp.status_code == 200:
+                                p_total = int(p_resp.headers.get("content-length", 0))
+                                p_zip = os.path.join(_BASE_DIR, "app_patch_download.zip")
+                                p_dl = 0
+                                with open(p_zip, "wb") as pf:
+                                    for chunk in p_resp.iter_content(chunk_size=16384):
+                                        if not chunk:
+                                            break
+                                        pf.write(chunk)
+                                        p_dl += len(chunk)
+                                        if progress_callback:
+                                            progress_callback("progress", (p_dl, p_total or p_dl))
+
+                                # Verify patch zip SHA-256
+                                if patch_sha:
+                                    zh = hashlib.sha256()
+                                    with open(p_zip, "rb") as zf_check:
+                                        for blk in iter(lambda: zf_check.read(65536), b""):
+                                            zh.update(blk)
+                                    if zh.hexdigest().lower() != patch_sha.lower():
+                                        raise ValueError("Patch zip SHA-256 mismatch")
+
+                                os.makedirs(_PATCH_DIR, exist_ok=True)
+                                with zipfile.ZipFile(p_zip, "r") as zf:
+                                    zf.extractall(_PATCH_DIR)
+                                try:
+                                    os.remove(p_zip)
+                                except Exception:
+                                    pass
+
+                                patched_py = os.path.join(_PATCH_DIR, "NexusSyncPro_Advanced.py")
+                                if not os.path.exists(patched_py):
+                                    raise FileNotFoundError("Patched main script missing in zip")
+
+                                py_h = hashlib.sha256()
+                                with open(patched_py, "rb") as pyf:
+                                    for blk in iter(lambda: pyf.read(65536), b""):
+                                        py_h.update(blk)
+
+                                meta = {
+                                    "version": latest_ver,
+                                    "base_runtime": BASE_RUNTIME_VER,
+                                    "py_sha256": py_h.hexdigest(),
+                                }
+                                with open(_PATCH_META_FILE, "w", encoding="utf-8") as mf:
+                                    json.dump(meta, mf, indent=2)
+
+                                self._update_pending_path = "PATCH_READY"
+                                self._update_pending_filename = None
+                                self.safe_log_update(f"[OTA] ✅ Patch v{latest_ver} applied ({max(1, p_dl // 1024)} KB). Restart to activate.")
+                                self.after(0, self._show_update_banner)
+                                if progress_callback:
+                                    progress_callback("complete", p_dl)
+                                return
+                        except Exception as pe:
+                            self.safe_log_update(f"[OTA] Patch skipped ({pe}), falling back to full EXE...")
+
+                    # ── FULL EXE PATH (with Range-header resume retry on slow connections) ──
                     self.safe_log_update(f"[OTA] Update available: v{latest_ver}. Initiating download...")
                     dl_url_path = data.get('download_url', '')
                     dl_url = f"http://devash.in{dl_url_path}"
@@ -955,27 +1057,57 @@ class NexusSyncPro(ctk.CTk):
                     pending_filename = os.path.basename(dl_url_path) if dl_url_path else f"Ashish_Kumar_NexusSyncPro_v{latest_ver}.exe"
                     self._update_pending_filename = pending_filename
                     
-                    # Stream the download
-                    response = requests.get(dl_url, stream=True, timeout=60)
-                    if response.status_code != 200:
-                        self.safe_log_update(f"[OTA] ⚠️ Update download failed (HTTP {response.status_code}).")
-                        if progress_callback:
-                            progress_callback("error", f"HTTP {response.status_code}")
-                        return
-
-                    total_size = int(response.headers.get('content-length', 0))
                     new_file = os.path.join(_BASE_DIR, "NexusSyncPro_Update.exe")
+                    if os.path.exists(new_file):
+                        try:
+                            os.remove(new_file)
+                        except Exception:
+                            pass
+
+                    total_size = 0
                     downloaded_size = 0
                     chunk_size = 65536 # 64KB
-                    
-                    with open(new_file, "wb") as f:
-                        for chunk in response.iter_content(chunk_size=chunk_size):
-                            if not chunk:
+                    max_attempts = 5
+                    for attempt in range(1, max_attempts + 1):
+                        headers = {"Range": f"bytes={downloaded_size}-"} if downloaded_size > 0 else {}
+                        response = requests.get(dl_url, headers=headers, stream=True, timeout=60)
+                        if response.status_code not in (200, 206):
+                            if attempt == max_attempts:
+                                self.safe_log_update(f"[OTA] ⚠️ Update download failed (HTTP {response.status_code}).")
+                                if progress_callback:
+                                    progress_callback("error", f"HTTP {response.status_code}")
+                                return
+                            time.sleep(2)
+                            continue
+
+                        if response.status_code == 200:
+                            downloaded_size = 0
+                            total_size = int(response.headers.get('content-length', 0))
+                        elif not total_size:
+                            cr = response.headers.get('content-range', '')
+                            if '/' in cr:
+                                try:
+                                    total_size = int(cr.split('/')[-1])
+                                except Exception:
+                                    pass
+
+                        mode = "ab" if response.status_code == 206 and downloaded_size > 0 else "wb"
+                        try:
+                            with open(new_file, mode) as f:
+                                for chunk in response.iter_content(chunk_size=chunk_size):
+                                    if not chunk:
+                                        break
+                                    f.write(chunk)
+                                    downloaded_size += len(chunk)
+                                    if progress_callback:
+                                        progress_callback("progress", (downloaded_size, total_size))
+                            if total_size == 0 or downloaded_size >= total_size:
                                 break
-                            f.write(chunk)
-                            downloaded_size += len(chunk)
-                            if progress_callback:
-                                progress_callback("progress", (downloaded_size, total_size))
+                        except Exception as dl_err:
+                            self.safe_log_update(f"[OTA] Download interrupted (attempt {attempt}/{max_attempts}): {dl_err}")
+                            if attempt == max_attempts:
+                                raise
+                            time.sleep(2)
                     
                     # Validate: check PE MZ headers
                     if os.path.exists(new_file) and os.path.getsize(new_file) > 1024:
@@ -2760,6 +2892,7 @@ del "%~f0"
         master_data = {"by_scheme_id": {}, "by_scada_name": {}, "by_jjm_name": {}, "by_master_name": {}, "operators_by_id": {}, "operators_by_name": {}, "blocks": []}
         try:
             candidate_paths = [
+                os.path.join(_PATCH_DIR, "master_schemes.json"),
                 os.path.join(_BASE_DIR, "master_schemes.json"),
                 os.path.join(getattr(sys, "_MEIPASS", ""), "master_schemes.json"),
                 os.path.join(os.path.dirname(os.path.abspath(__file__)), "master_schemes.json"),
@@ -4548,6 +4681,7 @@ del "%~f0"
 
         master_data = {}
         for mp in (
+            os.path.join(_PATCH_DIR, "master_schemes.json"),
             os.path.join(_BASE_DIR, "master_schemes.json"),
             os.path.join(getattr(sys, "_MEIPASS", ""), "master_schemes.json"),
             os.path.join(os.path.dirname(os.path.abspath(__file__)), "master_schemes.json"),

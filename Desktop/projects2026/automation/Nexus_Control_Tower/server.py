@@ -112,6 +112,11 @@ def init_db():
         c.execute("ALTER TABLE versions ADD COLUMN sha256 TEXT DEFAULT ''")
     except sqlite3.OperationalError:
         pass
+    for col_def in ("patch_filename TEXT DEFAULT ''", "patch_sha256 TEXT DEFAULT ''", "base_runtime TEXT DEFAULT ''"):
+        try:
+            c.execute(f"ALTER TABLE versions ADD COLUMN {col_def}")
+        except sqlite3.OperationalError:
+            pass
     # Table for remote commands
     c.execute('''CREATE TABLE IF NOT EXISTS remote_commands (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -312,6 +317,9 @@ class PublishVersionRequest(BaseModel):
     filename: str
     admin_secret: str
     sha256: str = ""
+    patch_filename: str = ""
+    patch_sha256: str = ""
+    base_runtime: str = ""
 
 class RestoreBackupRequest(BaseModel):
     backup_key: str
@@ -1021,16 +1029,21 @@ def check_update():
     try:
         conn = sqlite3.connect(DB_FILE)
         c = conn.cursor()
-        c.execute("SELECT version_str, filename, sha256 FROM versions WHERE is_latest=1 ORDER BY id DESC LIMIT 1")
+        c.execute("SELECT version_str, filename, sha256, COALESCE(patch_filename, ''), COALESCE(patch_sha256, ''), COALESCE(base_runtime, '') FROM versions WHERE is_latest=1 ORDER BY id DESC LIMIT 1")
         row = c.fetchone()
         conn.close()
         if row:
-            version_str, filename, sha256 = row
-            return {
+            version_str, filename, sha256, patch_filename, patch_sha256, base_runtime = row
+            res = {
                 "latest_version": version_str,
                 "download_url": f"/download/{filename}",
                 "sha256": sha256 or ""
             }
+            if patch_filename:
+                res["patch_url"] = f"/download/{patch_filename}"
+                res["patch_sha256"] = patch_sha256 or ""
+                res["base_runtime"] = base_runtime or ""
+            return res
     except Exception as e:
         logger.error(f"[DB] Error checking latest version in database: {e}")
     
@@ -1053,8 +1066,11 @@ def publish_version(data: PublishVersionRequest, request: Request):
         # Reset all other versions is_latest to 0
         c.execute("UPDATE versions SET is_latest=0")
         # Insert new version
-        c.execute("INSERT INTO versions (version_str, filename, is_latest, sha256) VALUES (?, ?, 1, ?)", 
-                  (data.version_str, data.filename, data.sha256))
+        c.execute("""INSERT INTO versions
+                     (version_str, filename, is_latest, sha256, patch_filename, patch_sha256, base_runtime)
+                     VALUES (?, ?, 1, ?, ?, ?, ?)""",
+                  (data.version_str, data.filename, data.sha256,
+                   data.patch_filename, data.patch_sha256, data.base_runtime))
         conn.commit()
     except Exception as e:
         conn.close()

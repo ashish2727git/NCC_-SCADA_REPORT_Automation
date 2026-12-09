@@ -66,7 +66,7 @@ jobs:
         working-directory: Desktop/projects2026/automation
         run: pyinstaller --noconfirm NexusSyncPro_Advanced.spec
 
-      - name: Tag EXE with CLIENT_VERSION and SHA256
+      - name: Tag EXE, Build Patch Zip, and Compute SHA256
         working-directory: Desktop/projects2026/automation
         shell: powershell
         run: |
@@ -75,6 +75,11 @@ jobs:
               $version = $matches[1]
           } else {
               $version = (Get-Date -Format "yyyy.MM.dd")
+          }
+          if ($pyContent -match 'BASE_RUNTIME_VER\s*=\s*"([^"]+)"') {
+              $baseRuntime = $matches[1]
+          } else {
+              $baseRuntime = $version
           }
           $src = Get-ChildItem -Path dist -Filter "*.exe" | Select-Object -First 1
           $targetName = "Ashish_Kumar_NexusSyncPro_v$version.exe"
@@ -85,9 +90,19 @@ jobs:
               $exePath = $src.FullName
           }
           $sha256 = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToLower()
+
+          # Package tiny app_patch_v<version>.zip (~200 KB) for fast OTA patch updates
+          $patchName = "app_patch_v$version.zip"
+          $patchPath = Join-Path "dist" $patchName
+          Compress-Archive -Path "NexusSyncPro_Advanced.py", "master_schemes.json" -DestinationPath $patchPath -Force
+          $patchSha256 = (Get-FileHash -Path $patchPath -Algorithm SHA256).Hash.ToLower()
+
           echo "EXE_NAME=$targetName" >> $env:GITHUB_ENV
           echo "CLIENT_VERSION=$version" >> $env:GITHUB_ENV
+          echo "BASE_RUNTIME_VER=$baseRuntime" >> $env:GITHUB_ENV
           echo "EXE_SHA256=$sha256" >> $env:GITHUB_ENV
+          echo "PATCH_NAME=$patchName" >> $env:GITHUB_ENV
+          echo "PATCH_SHA256=$patchSha256" >> $env:GITHUB_ENV
 
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -96,28 +111,28 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Upload EXE to S3
+      - name: Upload EXE and Patch Zip to S3
         working-directory: Desktop/projects2026/automation
         shell: powershell
         run: |
           aws s3 cp dist/${{ env.EXE_NAME }} s3://${{ env.S3_BUCKET }}/releases/${{ env.EXE_NAME }}
           aws s3 cp dist/${{ env.EXE_NAME }} s3://${{ env.S3_BUCKET }}/releases/latest.exe
-          Write-Host "✅ EXE uploaded to S3 as ${{ env.EXE_NAME }} and latest.exe"
+          aws s3 cp dist/${{ env.PATCH_NAME }} s3://${{ env.S3_BUCKET }}/releases/${{ env.PATCH_NAME }}
+          Write-Host "✅ Uploaded EXE (${{ env.EXE_NAME }}), latest.exe, and Patch (${{ env.PATCH_NAME }}) to S3"
           
           # Publish version dynamically to the control tower database
           $body = @{
               version_str = "${{ env.CLIENT_VERSION }}"
               filename = "${{ env.EXE_NAME }}"
               sha256 = "${{ env.EXE_SHA256 }}"
+              patch_filename = "${{ env.PATCH_NAME }}"
+              patch_sha256 = "${{ env.PATCH_SHA256 }}"
+              base_runtime = "${{ env.BASE_RUNTIME_VER }}"
               admin_secret = "${{ secrets.ADMIN_SECRET }}"
           } | ConvertTo-Json
           
-          try {
-              $resp = Invoke-RestMethod -Uri "http://devash.in/api/admin/publish_version" -Method Post -Body $body -ContentType "application/json" -TimeoutSec 10
-              Write-Host "✅ Successfully published version to database: ${{ env.CLIENT_VERSION }}"
-          } catch {
-              Write-Host "⚠️ Warning: Failed to publish version to backend API: $_"
-          }
+          $resp = Invoke-RestMethod -Uri "http://devash.in/api/admin/publish_version" -Method Post -Body $body -ContentType "application/json" -TimeoutSec 15
+          Write-Host "✅ Successfully published version to database: ${{ env.CLIENT_VERSION }}"
 
   # ─── JOB 3: Build & Push Docker Image to ECR ────────────────────────────
   build-docker:
