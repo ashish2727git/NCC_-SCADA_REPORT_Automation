@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.4"
+CLIENT_VERSION = "18.5"
 BASE_RUNTIME_VER = "18.1"
 
 # ── SAFE HOT-PATCH LOADER (runs ~200 KB code patches without replacing full EXE) ──
@@ -5183,8 +5183,10 @@ del "%~f0"
                 if search_query not in gp.lower() and search_query not in block.lower():
                     continue
                 
-            if last_up > 0:
+            if isinstance(last_up, (int, float)) and last_up > 0:
                 time_str = datetime.fromtimestamp(last_up).strftime("%d-%b-%Y %I:%M %p")
+            elif isinstance(last_up, str) and last_up.strip():
+                time_str = last_up.strip()
             else:
                 time_str = "Not Set"
                 
@@ -5799,6 +5801,9 @@ del "%~f0"
                 if not hasattr(self, "jjm_operator_data") or self.jjm_operator_data is None:
                     self.jjm_operator_data = {}
                     
+                def _ts_num(val):
+                    return float(val) if isinstance(val, (int, float)) else 0.0
+
                 for entry in entries:
                     gp = entry.get("gp_name")
                     if gp:
@@ -5807,7 +5812,7 @@ del "%~f0"
                             clean_gp = gp[:-6]
                             local_entry = self.jjm_operator_data.get(clean_gp, {})
                             local_last_up = local_entry.get("last_updated", 0)
-                            if last_up > local_last_up:
+                            if _ts_num(last_up) > _ts_num(local_last_up):
                                 self.jjm_operator_data[clean_gp] = {
                                     "gp_name": clean_gp,
                                     "block_name": entry.get("block_name", ""),
@@ -5820,7 +5825,7 @@ del "%~f0"
                         else:
                             local_entry = self.scada_operator_data.get(gp, {})
                             local_last_up = local_entry.get("last_updated", 0)
-                            if last_up > local_last_up:
+                            if _ts_num(last_up) > _ts_num(local_last_up):
                                 self.scada_operator_data[gp] = {
                                     "gp_name": gp,
                                     "block_name": entry.get("block_name", ""),
