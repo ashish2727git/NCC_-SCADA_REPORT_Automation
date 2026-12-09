@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "17.8"
+CLIENT_VERSION = "17.9"
 
 # ── SELF-HEALING FILENAME UPDATE ──
 try:
@@ -638,7 +638,7 @@ class NexusSyncPro(ctk.CTk):
         """Display a premium What's New popup for the current version."""
         popup = ctk.CTkToplevel(self)
         popup.title(f"What's New in v{version}")
-        popup.attributes("-topmost", True)
+        popup.transient(self)
         popup.grab_set()
         popup.configure(fg_color="#0f172a")
 
@@ -714,7 +714,7 @@ class NexusSyncPro(ctk.CTk):
         """Show a rich update status popup."""
         popup = ctk.CTkToplevel(self)
         popup.title("Software Update")
-        popup.attributes("-topmost", True)
+        popup.transient(self)
         popup.grab_set()
         popup.configure(fg_color="#0f172a")
         pw, ph = 500, 540
@@ -1035,7 +1035,7 @@ class NexusSyncPro(ctk.CTk):
         """Show a premium download progress meter and installation status dialog."""
         popup = ctk.CTkToplevel(self)
         popup.title("Downloading Software Update")
-        popup.attributes("-topmost", True)
+        popup.transient(self)
         popup.grab_set()
         popup.configure(fg_color="#0f172a")
         
@@ -1454,12 +1454,21 @@ del "%~f0"
 
         scale_box = ctk.CTkFrame(dash_header_row, fg_color="transparent")
         scale_box.pack(side="right", padx=(0, 8))
+
+        self._dark_mode_var = tk.BooleanVar(value=(UI_THEME != "classic"))
+        ctk.CTkSwitch(
+            scale_box, text="🌙 Dark Mode", variable=self._dark_mode_var,
+            font=("Segoe UI", 10, "bold"), text_color=CLR_DIM,
+            progress_color=CLR_CYAN, width=40,
+            command=self._toggle_dark_mode
+        ).pack(side="left", padx=(0, 12))
+
         ctk.CTkLabel(scale_box, text="🔍 UI Scale:", font=("Segoe UI", 10, "bold"),
                      text_color=CLR_DIM).pack(side="left", padx=(0, 4))
         self._ui_scale_var = tk.StringVar(value=f"{int(round(getattr(self, '_ui_scale', 1.0) * 100))}%")
         self._ui_scale_menu = ctk.CTkOptionMenu(
             scale_box,
-            values=["75%", "85%", "90%", "100%", "110%", "125%", "150%"],
+            values=["50%", "60%", "75%", "85%", "90%", "100%", "110%", "125%", "150%"],
             variable=self._ui_scale_var,
             width=82, height=26,
             font=("Segoe UI", 10, "bold"),
@@ -1682,6 +1691,23 @@ del "%~f0"
         "preview_width":  300,   # px — WhatsApp Payload Preview column width
     }
 
+    def _toggle_dark_mode(self):
+        new_theme = "nextgen" if self._dark_mode_var.get() else "classic"
+        cfg = {}
+        if os.path.exists(CONFIG_FILE):
+            try:
+                with open(CONFIG_FILE) as f:
+                    cfg = json.load(f)
+            except Exception:
+                pass
+        cfg["ui_theme"] = new_theme
+        try:
+            with open(CONFIG_FILE, "w") as f:
+                json.dump(cfg, f, indent=2)
+        except Exception as e:
+            self.safe_log_update(f"[WARN] Could not save theme: {e}")
+        self._restart_app()
+
     def _load_ui_scale(self, default_scale=1.0):
         """Load persisted global UI scale factor from nexus_config.json."""
         if os.path.exists(CONFIG_FILE):
@@ -1689,14 +1715,14 @@ del "%~f0"
                 with open(CONFIG_FILE) as f:
                     cfg = json.load(f)
                 val = float(cfg.get("ui_scale", default_scale))
-                return max(0.70, min(1.50, val))
+                return max(0.50, min(1.50, val))
             except Exception:
                 pass
         return default_scale
 
     def _set_global_ui_scale(self, scale):
-        """Apply and persist global UI scale (0.70 to 1.50) across the whole app."""
-        scale = max(0.70, min(1.50, round(float(scale), 2)))
+        """Apply and persist global UI scale (0.50 to 1.50) across the whole app."""
+        scale = max(0.50, min(1.50, round(float(scale), 2)))
         self._ui_scale = scale
         ctk.set_widget_scaling(scale)
         ctk.set_window_scaling(scale)
@@ -1785,7 +1811,7 @@ del "%~f0"
         popup = ctk.CTkToplevel(self)
         popup.title("Dashboard Layout Settings")
         popup.resizable(False, False)
-        popup.attributes("-topmost", True)
+        popup.transient(self)
         popup.configure(fg_color="#0f172a")
         popup.update_idletasks()
         px = self.winfo_x() + (self.winfo_width() // 2) - 220
@@ -2083,7 +2109,7 @@ del "%~f0"
         popup = ctk.CTkToplevel(self)
         popup.title("Select Report Date")
         popup.resizable(False, False)
-        popup.attributes("-topmost", True)
+        popup.transient(self)
         popup.configure(fg_color="#0f172a")
 
         popup.update_idletasks()
@@ -2672,8 +2698,8 @@ del "%~f0"
             
         popup = ctk.CTkToplevel(self)
         popup.title(title)
-        popup.geometry("900x600")
-        popup.attributes("-topmost", True)
+        popup.geometry("950x620")
+        popup.transient(self)
         popup.configure(fg_color="#0f172a")
         
         # Center the popup relative to main window
@@ -2730,8 +2756,8 @@ del "%~f0"
         cols = ("sr_no", "scheme_id", "name", "block_name", "timestamp")
         tree = ttk.Treeview(table_frame, columns=cols, show="headings", style="Nexus.Treeview")
         
-        # Load bundled Master Schemes (SCADA JJM Matching Schemes) lookup
-        master_data = {"by_scheme_id": {}, "by_scada_name": {}, "by_jjm_name": {}, "blocks": []}
+        # Load bundled Master Schemes + custom user overrides
+        master_data = {"by_scheme_id": {}, "by_scada_name": {}, "by_jjm_name": {}, "by_master_name": {}, "operators_by_id": {}, "operators_by_name": {}, "blocks": []}
         try:
             candidate_paths = [
                 os.path.join(_BASE_DIR, "master_schemes.json"),
@@ -2746,14 +2772,31 @@ del "%~f0"
         except Exception as e_master:
             print("Failed to load master_schemes.json:", e_master)
 
+        custom_master_file = os.path.join(_BASE_DIR, "custom_master_schemes.json")
+        if os.path.exists(custom_master_file):
+            try:
+                with open(custom_master_file, "r", encoding="utf-8") as cf:
+                    cm = json.load(cf)
+                master_data.setdefault("by_scheme_id", {}).update(cm.get("by_scheme_id", {}))
+                master_data.setdefault("by_scada_name", {}).update(cm.get("by_scada_name", {}))
+                master_data.setdefault("by_jjm_name", {}).update(cm.get("by_jjm_name", {}))
+                master_data.setdefault("operators_by_id", {}).update(cm.get("operators_by_id", {}))
+                for b in cm.get("blocks", []):
+                    if b and b not in master_data.setdefault("blocks", []):
+                        master_data["blocks"].append(b)
+                master_data["blocks"] = sorted(master_data["blocks"])
+            except Exception as e_cm:
+                print("Failed to load custom_master_schemes.json:", e_cm)
+
         rws_info_map = {}
-        for k, v in master_data.get("by_scada_name", {}).items():
-            rws_info_map[" ".join(k.lower().split())] = {"id": v.get("scheme_id", ""), "block": v.get("block", "")}
-        for k, v in master_data.get("by_jjm_name", {}).items():
-            nk = " ".join(k.lower().split())
-            if nk not in rws_info_map:
-                rws_info_map[nk] = {"id": v.get("scheme_id", ""), "block": v.get("block", "")}
+        for section_key in ("by_scada_name", "by_jjm_name", "by_master_name"):
+            for k, v in master_data.get(section_key, {}).items():
+                nk = " ".join(k.lower().split())
+                if nk not in rws_info_map:
+                    rws_info_map[nk] = {"id": v.get("scheme_id", ""), "block": v.get("block", "")}
         by_id_map = master_data.get("by_scheme_id", {})
+        ops_by_id_map = master_data.get("operators_by_id", {})
+        ops_by_name_map = master_data.get("operators_by_name", {})
             
         def clean_key(txt):
             t = str(txt).lower().strip()
@@ -2893,6 +2936,13 @@ del "%~f0"
                                     op_name = o_info.get("operator_name", "")
                                     op_phone = o_info.get("phone_number", "")
                                     break
+                    if not op_name and not op_phone:
+                        m_op = ops_by_id_map.get(id_str) if id_str else None
+                        if not m_op:
+                            m_op = ops_by_name_map.get(" ".join(name_str.lower().split()))
+                        if m_op:
+                            op_name = m_op.get("operator_name", "")
+                            op_phone = m_op.get("phone_number", "")
                     tree.insert("", "end", values=(idx, id_str, name_str, block_str, op_name, op_phone, time_str))
                 else:
                     tree.insert("", "end", values=(idx, id_str, name_str, block_str, time_str))
@@ -2984,11 +3034,148 @@ del "%~f0"
                 except Exception as e:
                     messagebox.showerror("Error", f"Failed to export data: {e}", parent=popup)
 
+        def open_edit_scheme_dialog():
+            sel = tree.selection()
+            init_id = ""
+            init_name = ""
+            init_block = ""
+            init_op = ""
+            init_phone = ""
+            if sel:
+                vals = tree.item(sel[0], "values")
+                if len(vals) >= 4:
+                    init_id = str(vals[1]).strip()
+                    init_name = str(vals[2]).strip()
+                    init_block = str(vals[3]).strip()
+                if len(vals) >= 7:
+                    init_op = str(vals[4]).strip()
+                    init_phone = str(vals[5]).strip()
+
+            dlg = ctk.CTkToplevel(popup)
+            dlg.title("Add / Edit Scheme ID & Operator")
+            dlg.geometry("460x430")
+            dlg.transient(popup)
+            dlg.configure(fg_color="#0f172a")
+
+            ctk.CTkLabel(dlg, text="✏️ Add / Edit Scheme Mapping", font=("Segoe UI", 14, "bold"), text_color=CLR_CYAN).pack(pady=(14, 4))
+            ctk.CTkLabel(dlg, text="Enter Scheme ID and click Lookup to auto-fill Block & Operator from Master.", font=("Segoe UI", 10), text_color="#94a3b8").pack(pady=(0, 10))
+
+            frm = ctk.CTkFrame(dlg, fg_color="#1e293b", corner_radius=10)
+            frm.pack(fill="both", expand=True, padx=16, pady=(0, 12))
+
+            def _field(lbl_txt, init_val):
+                ctk.CTkLabel(frm, text=lbl_txt, font=("Segoe UI", 10, "bold"), text_color="#cbd5e1").pack(anchor="w", padx=14, pady=(8, 2))
+                ent = ctk.CTkEntry(frm, height=32, fg_color="#0f172a", border_color="#334155", text_color="#f1f5f9")
+                if init_val:
+                    ent.insert(0, init_val)
+                ent.pack(fill="x", padx=14)
+                return ent
+
+            ent_name = _field("Scheme / GP Name", init_name)
+            id_row = ctk.CTkFrame(frm, fg_color="transparent")
+            id_row.pack(fill="x", padx=14, pady=(8, 0))
+            ctk.CTkLabel(id_row, text="Scheme ID", font=("Segoe UI", 10, "bold"), text_color="#cbd5e1").pack(anchor="w")
+            id_inner = ctk.CTkFrame(id_row, fg_color="transparent")
+            id_inner.pack(fill="x", pady=(2, 0))
+            ent_id = ctk.CTkEntry(id_inner, height=32, fg_color="#0f172a", border_color="#334155", text_color="#f1f5f9")
+            if init_id:
+                ent_id.insert(0, init_id)
+            ent_id.pack(side="left", fill="x", expand=True, padx=(0, 8))
+
+            ent_block = _field("Block Name", init_block)
+            ent_op = _field("Pump Operator Name", init_op)
+            ent_phone = _field("Operator Mobile Number", init_phone)
+
+            def do_lookup_by_id():
+                sid = ent_id.get().strip()
+                if not sid:
+                    return
+                m_entry = by_id_map.get(sid)
+                if m_entry:
+                    if m_entry.get("block"):
+                        ent_block.delete(0, tk.END)
+                        ent_block.insert(0, m_entry["block"])
+                    if not ent_name.get().strip():
+                        nm = m_entry.get("scada_name") or m_entry.get("jjm_name") or m_entry.get("master_name") or ""
+                        if nm:
+                            ent_name.insert(0, nm)
+                op_entry = ops_by_id_map.get(sid)
+                if op_entry:
+                    ent_op.delete(0, tk.END)
+                    ent_op.insert(0, op_entry.get("operator_name", ""))
+                    ent_phone.delete(0, tk.END)
+                    ent_phone.insert(0, op_entry.get("phone_number", ""))
+
+            ctk.CTkButton(id_inner, text="🔍 Lookup", width=85, height=32, fg_color=CLR_CYAN, command=do_lookup_by_id).pack(side="right")
+
+            def save_custom_scheme():
+                sname = ent_name.get().strip()
+                sid = ent_id.get().strip()
+                blk = ent_block.get().strip()
+                opn = ent_op.get().strip()
+                ph = ent_phone.get().strip()
+                if not sname:
+                    messagebox.showwarning("Required", "Scheme / GP Name is required.", parent=dlg)
+                    return
+
+                cm = {"by_scheme_id": {}, "by_scada_name": {}, "by_jjm_name": {}, "operators_by_id": {}, "blocks": []}
+                if os.path.exists(custom_master_file):
+                    try:
+                        with open(custom_master_file, "r", encoding="utf-8") as cf:
+                            cm = json.load(cf)
+                    except Exception:
+                        pass
+                norm_n = " ".join(sname.lower().split())
+                if sid:
+                    cm.setdefault("by_scheme_id", {})[sid] = {"scheme_id": sid, "block": blk, "scada_name": sname, "jjm_name": sname}
+                    by_id_map[sid] = cm["by_scheme_id"][sid]
+                cm.setdefault("by_scada_name", {})[norm_n] = {"scheme_id": sid, "block": blk}
+                cm.setdefault("by_jjm_name", {})[norm_n] = {"scheme_id": sid, "block": blk}
+                rws_info_map[norm_n] = {"id": sid, "block": blk}
+                rws_clean_map[clean_key(sname)] = {"id": sid, "block": blk}
+
+                if blk and blk not in cm.setdefault("blocks", []):
+                    cm["blocks"].append(blk)
+                if blk and blk not in block_options:
+                    block_options.append(blk)
+                    block_dropdown.configure(values=["All Blocks"] + sorted(b for b in block_options if b != "All Blocks"))
+
+                if sid and (opn or ph):
+                    op_obj = {"operator_name": opn, "phone_number": ph, "gp_name": sname, "block": blk, "scheme_id": sid}
+                    cm.setdefault("operators_by_id", {})[sid] = op_obj
+                    ops_by_id_map[sid] = op_obj
+
+                if opn or ph:
+                    if not hasattr(self, "jjm_operator_data"):
+                        self.jjm_operator_data = {}
+                    self.jjm_operator_data[sname] = {
+                        "operator_name": opn,
+                        "phone_number": ph,
+                        "block_name": blk,
+                        "last_updated": datetime.now().strftime("%Y-%m-%d %H:%M")
+                    }
+                    if hasattr(self, "save_local_operators"):
+                        try:
+                            self.save_local_operators()
+                        except Exception:
+                            pass
+
+                with open(custom_master_file, "w", encoding="utf-8") as cf:
+                    json.dump(cm, cf, indent=2, ensure_ascii=False)
+
+                update_list()
+                dlg.destroy()
+
+            ctk.CTkButton(dlg, text="💾 Save Mapping", height=36, fg_color=CLR_GREEN, hover_color="#059669", font=("Segoe UI", 12, "bold"), command=save_custom_scheme).pack(fill="x", padx=16, pady=(0, 14))
+
         copy_btn = ctk.CTkButton(btn_frame, text="📋 Copy Table", width=120, height=36, font=("Segoe UI", 12, "bold"), fg_color=CLR_CYAN, hover_color="#0284c7", command=copy_data)
         copy_btn.pack(side="left", padx=(0, 10))
         
         export_btn = ctk.CTkButton(btn_frame, text="💾 Export CSV", width=120, height=36, font=("Segoe UI", 12, "bold"), fg_color=CLR_GREEN, hover_color="#059669", command=download_data)
-        export_btn.pack(side="left")
+        export_btn.pack(side="left", padx=(0, 10))
+
+        edit_btn = ctk.CTkButton(btn_frame, text="✏️ Add / Edit Scheme ID", width=170, height=36, font=("Segoe UI", 12, "bold"), fg_color="#7c3aed", hover_color="#6d28d9", command=open_edit_scheme_dialog)
+        edit_btn.pack(side="left")
         
         close_btn = ctk.CTkButton(btn_frame, text="Close", width=100, height=36, font=("Segoe UI", 12, "bold"), fg_color="transparent", border_width=1, border_color=CLR_BORDER, text_color=CLR_DIM, command=popup.destroy)
         close_btn.pack(side="right")
@@ -3996,7 +4183,7 @@ del "%~f0"
         """Centered, self-dismissing warning to notify user of robot takeover."""
         def create_popup():
             popup = ctk.CTkToplevel(self)
-            popup.attributes("-topmost", True)
+            popup.transient(self)
             popup.overrideredirect(True)
             
             # Center on screen
@@ -4291,17 +4478,31 @@ del "%~f0"
         self.notebook_tree = ttk.Treeview(grid_container, columns=cols, show="headings", style="Notebook.Treeview")
         self.notebook_tree.grid(row=0, column=0, sticky="nsew", padx=(5, 0), pady=(5, 0))
         
-        self.notebook_tree.heading("sr_no", text="Sr. No.")
+        def _sort_notebook_col(col, reverse):
+            rows = [(self.notebook_tree.set(k, col), k) for k in self.notebook_tree.get_children("")]
+            if col == "sr_no":
+                try:
+                    rows.sort(key=lambda t: int(t[0]), reverse=reverse)
+                except ValueError:
+                    rows.sort(key=lambda t: t[0], reverse=reverse)
+            else:
+                rows.sort(key=lambda t: str(t[0]).lower(), reverse=reverse)
+            for idx, (_, k) in enumerate(rows):
+                self.notebook_tree.move(k, "", idx)
+                self.notebook_tree.set(k, "sr_no", idx + 1)
+            self.notebook_tree.heading(col, command=lambda c=col, r=not reverse: _sort_notebook_col(c, r))
+
+        self.notebook_tree.heading("sr_no", text="Sr. No.", command=lambda: _sort_notebook_col("sr_no", False))
         self.notebook_tree.column("sr_no", width=65, minwidth=60, anchor="center")
-        self.notebook_tree.heading("gp_name", text="Gram Panchayat (GP)")
+        self.notebook_tree.heading("gp_name", text="Gram Panchayat (GP)", command=lambda: _sort_notebook_col("gp_name", False))
         self.notebook_tree.column("gp_name", width=240, minwidth=180, anchor="w")
-        self.notebook_tree.heading("block_name", text="Block Name")
+        self.notebook_tree.heading("block_name", text="Block Name", command=lambda: _sort_notebook_col("block_name", False))
         self.notebook_tree.column("block_name", width=150, minwidth=110, anchor="w")
-        self.notebook_tree.heading("operator_name", text="Operator Name")
+        self.notebook_tree.heading("operator_name", text="Operator Name", command=lambda: _sort_notebook_col("operator_name", False))
         self.notebook_tree.column("operator_name", width=180, minwidth=130, anchor="w")
-        self.notebook_tree.heading("phone_number", text="Operator Phone")
+        self.notebook_tree.heading("phone_number", text="Operator Phone", command=lambda: _sort_notebook_col("phone_number", False))
         self.notebook_tree.column("phone_number", width=160, minwidth=120, anchor="w")
-        self.notebook_tree.heading("last_updated", text="Last Updated")
+        self.notebook_tree.heading("last_updated", text="Last Updated", command=lambda: _sort_notebook_col("last_updated", False))
         self.notebook_tree.column("last_updated", width=150, minwidth=110, anchor="center")
         
         vscroll = ctk.CTkScrollbar(grid_container, orientation="vertical", command=self.notebook_tree.yview)
@@ -6134,7 +6335,7 @@ del "%~f0"
         popup.title(f"📊 Visual Analytics — {gp_name}")
         popup.geometry("1000x620")
         popup.resizable(False, False)
-        popup.attributes("-topmost", True)
+        popup.transient(self)
         popup.configure(fg_color=CLR_BG)
         
         popup.update_idletasks()
