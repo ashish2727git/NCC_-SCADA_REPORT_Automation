@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.1"
+CLIENT_VERSION = "18.2"
 BASE_RUNTIME_VER = "18.1"
 
 # ── SAFE HOT-PATCH LOADER (runs ~200 KB code patches without replacing full EXE) ──
@@ -1943,8 +1943,9 @@ del "%~f0"
         popup = ctk.CTkToplevel(self)
         popup.title("Dashboard Layout Settings")
         popup.resizable(False, False)
-        popup.transient(self)
         popup.configure(fg_color="#0f172a")
+        popup.lift()
+        popup.focus()
         popup.update_idletasks()
         px = self.winfo_x() + (self.winfo_width() // 2) - 220
         py = self.winfo_y() + (self.winfo_height() // 2) - 230
@@ -2241,8 +2242,9 @@ del "%~f0"
         popup = ctk.CTkToplevel(self)
         popup.title("Select Report Date")
         popup.resizable(False, False)
-        popup.transient(self)
         popup.configure(fg_color="#0f172a")
+        popup.lift()
+        popup.focus()
 
         popup.update_idletasks()
         x = self.winfo_x() + (self.winfo_width() // 2) - 210
@@ -2831,8 +2833,9 @@ del "%~f0"
         popup = ctk.CTkToplevel(self)
         popup.title(title)
         popup.geometry("950x620")
-        popup.transient(self)
         popup.configure(fg_color="#0f172a")
+        popup.lift()
+        popup.focus()
         
         # Center the popup relative to main window
         popup.update_idletasks()
@@ -6489,9 +6492,9 @@ del "%~f0"
         popup = ctk.CTkToplevel(self)
         popup.title(f"📊 Visual Analytics — {gp_name}")
         popup.geometry("1000x620")
-        popup.resizable(False, False)
-        popup.transient(self)
         popup.configure(fg_color=CLR_BG)
+        popup.lift()
+        popup.focus()
         
         popup.update_idletasks()
         px = self.winfo_x() + (self.winfo_width() // 2) - (1000 // 2)
