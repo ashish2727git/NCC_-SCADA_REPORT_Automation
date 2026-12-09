@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "17.9"
+CLIENT_VERSION = "18.0"
 
 # ── SELF-HEALING FILENAME UPDATE ──
 try:
@@ -2926,7 +2926,16 @@ del "%~f0"
                     op_phone = ""
                     clean_gp = clean_key(name_str)
                     
-                    if hasattr(self, "jjm_operator_data") and self.jjm_operator_data:
+                    op_name = ""
+                    op_phone = ""
+                    m_op = ops_by_id_map.get(id_str) if id_str else None
+                    if not m_op:
+                        m_op = ops_by_name_map.get(" ".join(name_str.lower().split()))
+                    if m_op:
+                        op_name = m_op.get("operator_name", "")
+                        op_phone = m_op.get("phone_number", "")
+                    elif hasattr(self, "jjm_operator_data") and self.jjm_operator_data:
+                        clean_gp = clean_key(name_str)
                         if name_str in self.jjm_operator_data:
                             op_name = self.jjm_operator_data[name_str].get("operator_name", "")
                             op_phone = self.jjm_operator_data[name_str].get("phone_number", "")
@@ -2936,13 +2945,6 @@ del "%~f0"
                                     op_name = o_info.get("operator_name", "")
                                     op_phone = o_info.get("phone_number", "")
                                     break
-                    if not op_name and not op_phone:
-                        m_op = ops_by_id_map.get(id_str) if id_str else None
-                        if not m_op:
-                            m_op = ops_by_name_map.get(" ".join(name_str.lower().split()))
-                        if m_op:
-                            op_name = m_op.get("operator_name", "")
-                            op_phone = m_op.get("phone_number", "")
                     tree.insert("", "end", values=(idx, id_str, name_str, block_str, op_name, op_phone, time_str))
                 else:
                     tree.insert("", "end", values=(idx, id_str, name_str, block_str, time_str))
@@ -4523,9 +4525,6 @@ del "%~f0"
         
         self.load_local_operators()
         self.switch_phonebook_mode("jjm")
-        
-        # Fetch latest operators from Control Tower in background
-        threading.Thread(target=self.fetch_operators_from_server, daemon=True).start()
 
     def switch_phonebook_mode(self, mode):
         self.op_mode = "jjm"
@@ -4543,46 +4542,68 @@ del "%~f0"
         self.refresh_notebook_table()
 
     def load_local_operators(self):
-        # Load SCADA phonebook
-        op_file = os.path.join(_BASE_DIR, "operator_notebook.json")
-        if os.path.exists(op_file):
-            try:
-                with open(op_file, "r") as f:
-                    self.scada_operator_data = json.load(f)
-            except Exception:
-                self.scada_operator_data = {}
-        else:
-            self.scada_operator_data = {}
+        # Load exclusively from new Excel Master Data (master_schemes.json) + v2 user edits
+        self.scada_operator_data = {}
+        self.jjm_operator_data = {}
 
-        # Load JJM phonebook
-        jjm_op_file = os.path.join(_BASE_DIR, "jjm_operator_notebook.json")
-        if os.path.exists(jjm_op_file):
-            try:
-                with open(jjm_op_file, "r") as f:
-                    self.jjm_operator_data = json.load(f)
-            except Exception:
-                self.jjm_operator_data = {}
-        else:
-            self.jjm_operator_data = {}
+        master_data = {}
+        for mp in (
+            os.path.join(_BASE_DIR, "master_schemes.json"),
+            os.path.join(getattr(sys, "_MEIPASS", ""), "master_schemes.json"),
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "master_schemes.json"),
+        ):
+            if mp and os.path.exists(mp):
+                try:
+                    with open(mp, "r", encoding="utf-8") as mf:
+                        master_data = json.load(mf)
+                    break
+                except Exception:
+                    pass
 
-        # Update active reference
-        mode = getattr(self, "op_mode", "scada")
-        self.operator_data = self.jjm_operator_data if mode == "jjm" else self.scada_operator_data
+        for sid, op in master_data.get("operators_by_id", {}).items():
+            gp = op.get("gp_name") or f"Scheme {sid}"
+            self.jjm_operator_data[gp] = {
+                "operator_name": op.get("operator_name", ""),
+                "phone_number": op.get("phone_number", ""),
+                "block_name": op.get("block", ""),
+                "scheme_id": sid,
+                "last_updated": "Master Excel"
+            }
+
+        # Overlay any user edits saved in v2 notebook or custom_master_schemes.json
+        jjm_v2_file = os.path.join(_BASE_DIR, "jjm_operator_notebook_v2.json")
+        if os.path.exists(jjm_v2_file):
+            try:
+                with open(jjm_v2_file, "r", encoding="utf-8") as f:
+                    self.jjm_operator_data.update(json.load(f))
+            except Exception:
+                pass
+
+        custom_master_file = os.path.join(_BASE_DIR, "custom_master_schemes.json")
+        if os.path.exists(custom_master_file):
+            try:
+                with open(custom_master_file, "r", encoding="utf-8") as cf:
+                    cm = json.load(cf)
+                for sid, op in cm.get("operators_by_id", {}).items():
+                    gp = op.get("gp_name") or f"Scheme {sid}"
+                    self.jjm_operator_data[gp] = {
+                        "operator_name": op.get("operator_name", ""),
+                        "phone_number": op.get("phone_number", ""),
+                        "block_name": op.get("block", ""),
+                        "scheme_id": sid,
+                        "last_updated": "Custom"
+                    }
+            except Exception:
+                pass
+
+        self.operator_data = self.jjm_operator_data
 
     def save_local_operators(self):
-        # Save SCADA phonebook
-        op_file = os.path.join(_BASE_DIR, "operator_notebook.json")
+        # Save exclusively to fresh v2 notebook cache (never touching old legacy phonebook files)
+        jjm_v2_file = os.path.join(_BASE_DIR, "jjm_operator_notebook_v2.json")
         try:
-            with open(op_file, "w") as f:
-                json.dump(self.scada_operator_data, f, indent=2)
-        except Exception:
-            pass
-
-        # Save JJM phonebook
-        jjm_op_file = os.path.join(_BASE_DIR, "jjm_operator_notebook.json")
-        try:
-            with open(jjm_op_file, "w") as f:
-                json.dump(self.jjm_operator_data, f, indent=2)
+            with open(jjm_v2_file, "w", encoding="utf-8") as f:
+                json.dump(self.jjm_operator_data, f, indent=2, ensure_ascii=False)
         except Exception:
             pass
 
