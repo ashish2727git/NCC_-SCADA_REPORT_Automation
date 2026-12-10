@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.6"
+CLIENT_VERSION = "18.7"
 BASE_RUNTIME_VER = "18.1"
 
 def _patch_ver_tuple(v_str):
@@ -445,6 +445,7 @@ class _ExcelTreeController:
         pop.configure(fg_color="#0f172a")
         pop.lift()
         pop.focus_force()
+        pop.after(40, lambda: (pop.attributes("-topmost", True), pop.lift(), pop.focus_force(), pop.after(60, lambda: pop.attributes("-topmost", False) if pop.winfo_exists() else None)) if pop.winfo_exists() else None)
 
         pw, ph = 300, 440
         px = self.parent_win.winfo_pointerx()
@@ -2304,14 +2305,26 @@ del "%~f0"
         except Exception as e:
             self.safe_log_update(f"[WARN] Layout apply error: {e}")
 
+    def _bring_popup_to_front(self, win):
+        """Bring a non-modal popup in front of the app on open without keeping it pinned on top."""
+        def _raise():
+            try:
+                if win.winfo_exists():
+                    win.lift()
+                    win.attributes("-topmost", True)
+                    win.focus_force()
+                    win.after(80, lambda: win.attributes("-topmost", False) if win.winfo_exists() else None)
+            except Exception:
+                pass
+        win.after(60, _raise)
+
     def _open_layout_settings(self):
         """Open the Dashboard Layout Customizer popup with live-preview sliders."""
         popup = ctk.CTkToplevel(self)
         popup.title("Dashboard Layout Settings")
         popup.resizable(False, False)
         popup.configure(fg_color="#0f172a")
-        popup.lift()
-        popup.focus()
+        self._bring_popup_to_front(popup)
         popup.update_idletasks()
         px = self.winfo_x() + (self.winfo_width() // 2) - 220
         py = self.winfo_y() + (self.winfo_height() // 2) - 230
@@ -2609,8 +2622,7 @@ del "%~f0"
         popup.title("Select Report Date")
         popup.resizable(False, False)
         popup.configure(fg_color="#0f172a")
-        popup.lift()
-        popup.focus()
+        self._bring_popup_to_front(popup)
 
         popup.update_idletasks()
         x = self.winfo_x() + (self.winfo_width() // 2) - 210
@@ -3206,8 +3218,7 @@ del "%~f0"
         popup.title(title)
         popup.geometry("950x620")
         popup.configure(fg_color="#0f172a")
-        popup.lift()
-        popup.focus()
+        self._bring_popup_to_front(popup)
         
         # Center the popup relative to main window
         sc = getattr(self, "_ui_scale", 1.0)
@@ -6860,8 +6871,7 @@ del "%~f0"
         popup.title(f"📊 Visual Analytics — {gp_name}")
         popup.geometry("1000x620")
         popup.configure(fg_color=CLR_BG)
-        popup.lift()
-        popup.focus()
+        self._bring_popup_to_front(popup)
         
         popup.update_idletasks()
         px = self.winfo_x() + (self.winfo_width() // 2) - (1000 // 2)
