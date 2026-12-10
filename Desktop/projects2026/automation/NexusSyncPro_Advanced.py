@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.7"
+CLIENT_VERSION = "18.8"
 BASE_RUNTIME_VER = "18.1"
 
 def _patch_ver_tuple(v_str):
@@ -4837,21 +4837,15 @@ del "%~f0"
             
             if latest_time.hour != datetime.now().hour:
                 self.safe_log_update(f"[SYS] No data found for current hour ({datetime.now().hour}:00). Auto-pulling...")
-                self.show_robot_alert("INITIAL STARTUP SYNC")
-                time.sleep(20)
                 self.robot_portal_download()
             else:
                 self.analyze_data(latest_file)
         else:
             self.safe_log_update("[SYS] No data found for today. Auto-pulling from portal...")
-            self.show_robot_alert("FIRST DAILY SYNC")
-            time.sleep(20)
             self.robot_portal_download()
 
     def run_scheduler(self):
         def scheduled_pull():
-            self.show_robot_alert("HOURLY DATA REFRESH")
-            time.sleep(20)
             self.robot_portal_download()
 
         def scheduled_blast():
