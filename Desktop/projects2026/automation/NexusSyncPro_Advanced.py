@@ -50,8 +50,19 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.5"
+CLIENT_VERSION = "18.6"
 BASE_RUNTIME_VER = "18.1"
+
+def _patch_ver_tuple(v_str):
+    nums = []
+    for part in str(v_str or "").split("-")[0].split("."):
+        try:
+            nums.append(int(part))
+        except ValueError:
+            nums.append(0)
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums[:3])
 
 # ── SAFE HOT-PATCH LOADER (runs ~200 KB code patches without replacing full EXE) ──
 _PATCH_DIR = os.path.join(_BASE_DIR, "app_patch")
@@ -62,7 +73,14 @@ if getattr(sys, 'frozen', False) and os.environ.get("NEXUS_PATCH_ACTIVE") != "1"
             with open(_PATCH_META_FILE, "r", encoding="utf-8") as _pmf:
                 _pm = json.load(_pmf)
             _patched_py = os.path.join(_PATCH_DIR, "NexusSyncPro_Advanced.py")
-            if (_pm.get("base_runtime") == BASE_RUNTIME_VER
+            _patch_ver = _pm.get("version", "")
+            if _patch_ver_tuple(_patch_ver) <= _patch_ver_tuple(CLIENT_VERSION):
+                # Built-in EXE is already >= cached patch; discard stale patch so newer EXE runs its own code
+                try:
+                    os.replace(_PATCH_META_FILE, _PATCH_META_FILE + ".stale")
+                except Exception:
+                    pass
+            elif (_pm.get("base_runtime") == BASE_RUNTIME_VER
                     and os.path.exists(_patched_py)):
                 import hashlib as _hl
                 _h = _hl.sha256()
