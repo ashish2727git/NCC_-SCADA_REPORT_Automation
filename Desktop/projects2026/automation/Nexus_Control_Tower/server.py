@@ -183,6 +183,17 @@ def init_db():
                     last_report_file TEXT DEFAULT '',
                     timestamp INTEGER
                  )''')
+
+    # Cloud-synced Scheme ID, Block & Operator master overrides
+    c.execute('''CREATE TABLE IF NOT EXISTS custom_schemes (
+                    scheme_id TEXT PRIMARY KEY,
+                    gp_name TEXT DEFAULT '',
+                    block_name TEXT DEFAULT '',
+                    operator_name TEXT DEFAULT '',
+                    phone_number TEXT DEFAULT '',
+                    last_updated INTEGER DEFAULT 0,
+                    hwid TEXT DEFAULT ''
+                 )''')
     
     # SEED DEFAULT LICENSES IF EMPTY
     c.execute("SELECT COUNT(*) FROM licenses")
@@ -964,6 +975,103 @@ def get_operators():
             "hwid": r[5]
         })
     return {"status": "success", "entries": entries}
+
+
+class CustomSchemeEntry(BaseModel):
+    scheme_id: str
+    gp_name: str = ""
+    block_name: str = ""
+    operator_name: str = ""
+    phone_number: str = ""
+    last_updated: int = 0
+
+
+class CustomSchemeSyncRequest(BaseModel):
+    hwid: str = ""
+    entries: list[CustomSchemeEntry] = []
+
+
+@app.post("/api/sync_custom_schemes")
+def sync_custom_schemes(data: CustomSchemeSyncRequest):
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    now_ts = int(time.time())
+    for entry in data.entries:
+        sid = str(entry.scheme_id).strip()
+        if not sid:
+            continue
+        ts = entry.last_updated or now_ts
+        c.execute("SELECT last_updated FROM custom_schemes WHERE scheme_id=?", (sid,))
+        row = c.fetchone()
+        if row:
+            if ts >= (row[0] or 0):
+                c.execute(
+                    """UPDATE custom_schemes
+                       SET gp_name=?, block_name=?, operator_name=?, phone_number=?, last_updated=?, hwid=?
+                       WHERE scheme_id=?""",
+                    (entry.gp_name, entry.block_name, entry.operator_name, entry.phone_number, ts, data.hwid or "client", sid)
+                )
+        else:
+            c.execute(
+                """INSERT INTO custom_schemes (scheme_id, gp_name, block_name, operator_name, phone_number, last_updated, hwid)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (sid, entry.gp_name, entry.block_name, entry.operator_name, entry.phone_number, ts, data.hwid or "client")
+            )
+    conn.commit()
+    conn.close()
+    threading.Thread(target=sync_db_to_s3, daemon=True).start()
+    return {"status": "success", "message": "Custom schemes synced."}
+
+
+@app.get("/api/get_custom_schemes")
+def get_custom_schemes():
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("""
+        SELECT cs.scheme_id, cs.gp_name, cs.block_name, cs.operator_name, cs.phone_number,
+               cs.last_updated, cs.hwid, COALESCE(l.client_name, cs.hwid, 'Admin')
+        FROM custom_schemes cs
+        LEFT JOIN licenses l ON cs.hwid = l.hwid
+        ORDER BY cs.last_updated DESC
+    """)
+    rows = c.fetchall()
+    conn.close()
+    entries = [
+        {
+            "scheme_id": r[0],
+            "gp_name": r[1] or "",
+            "block_name": r[2] or "",
+            "operator_name": r[3] or "",
+            "phone_number": r[4] or "",
+            "last_updated": r[5] or 0,
+            "hwid": r[6] or "",
+            "client_name": r[7] or "",
+        }
+        for r in rows
+    ]
+    return {"status": "success", "entries": entries}
+
+
+@app.get("/api/admin/custom_schemes")
+def admin_get_custom_schemes(request: Request):
+    if not check_admin_auth(request):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    return get_custom_schemes()
+
+
+@app.post("/api/admin/delete_custom_scheme")
+def admin_delete_custom_scheme(request: Request, data: dict):
+    if not check_admin_auth(request):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    sid = str(data.get("scheme_id", "")).strip()
+    if sid:
+        conn = sqlite3.connect(DB_FILE)
+        c = conn.cursor()
+        c.execute("DELETE FROM custom_schemes WHERE scheme_id=?", (sid,))
+        conn.commit()
+        conn.close()
+        threading.Thread(target=sync_db_to_s3, daemon=True).start()
+    return {"status": "success"}
 
 REPORTS_DIR = "reports"
 os.makedirs(REPORTS_DIR, exist_ok=True)

@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.9"
+CLIENT_VERSION = "19.0"
 BASE_RUNTIME_VER = "18.1"
 
 def _patch_ver_tuple(v_str):
@@ -3211,6 +3211,59 @@ del "%~f0"
             
         return lbl
 
+    def _sync_custom_schemes_cloud(self, new_entries=None, on_done=None):
+        """Push new/edited Scheme IDs & Blocks and pull cloud Master Schemes for all clients."""
+        def _worker():
+            try:
+                hwid = self._get_hwid() if hasattr(self, "_get_hwid") else ""
+                if new_entries:
+                    requests.post(
+                        "http://devash.in/api/sync_custom_schemes",
+                        json={"hwid": hwid, "entries": new_entries},
+                        timeout=6
+                    )
+                resp = requests.get("http://devash.in/api/get_custom_schemes", timeout=6)
+                if resp.status_code == 200:
+                    entries = resp.json().get("entries", [])
+                    custom_master_file = os.path.join(_BASE_DIR, "custom_master_schemes.json")
+                    cm = {"by_scheme_id": {}, "by_scada_name": {}, "by_jjm_name": {}, "operators_by_id": {}, "blocks": []}
+                    if os.path.exists(custom_master_file):
+                        try:
+                            with open(custom_master_file, "r", encoding="utf-8") as cf:
+                                cm = json.load(cf)
+                        except Exception:
+                            pass
+                    changed = False
+                    for e in entries:
+                        sid = str(e.get("scheme_id", "")).strip()
+                        gp = str(e.get("gp_name", "")).strip()
+                        blk = str(e.get("block_name", "")).strip()
+                        opn = str(e.get("operator_name", "")).strip()
+                        ph = str(e.get("phone_number", "")).strip()
+                        if not sid:
+                            continue
+                        cm.setdefault("by_scheme_id", {})[sid] = {"scheme_id": sid, "block": blk, "scada_name": gp, "jjm_name": gp}
+                        if gp:
+                            nk = " ".join(gp.lower().split())
+                            cm.setdefault("by_scada_name", {})[nk] = {"scheme_id": sid, "block": blk}
+                            cm.setdefault("by_jjm_name", {})[nk] = {"scheme_id": sid, "block": blk}
+                        if blk and blk not in cm.setdefault("blocks", []):
+                            cm["blocks"].append(blk)
+                        if opn or ph:
+                            cm.setdefault("operators_by_id", {})[sid] = {
+                                "operator_name": opn, "phone_number": ph,
+                                "gp_name": gp, "block": blk, "scheme_id": sid
+                            }
+                        changed = True
+                    if changed:
+                        with open(custom_master_file, "w", encoding="utf-8") as cf:
+                            json.dump(cm, cf, indent=2, ensure_ascii=False)
+                        if on_done:
+                            self.after(0, on_done)
+            except Exception:
+                pass
+        threading.Thread(target=_worker, daemon=True).start()
+
     def show_list_popup(self, title, items):
         if not items:
             items = ["No data available or empty list."]
@@ -3673,6 +3726,13 @@ del "%~f0"
 
                 with open(custom_master_file, "w", encoding="utf-8") as cf:
                     json.dump(cm, cf, indent=2, ensure_ascii=False)
+
+                if sid:
+                    self._sync_custom_schemes_cloud([{
+                        "scheme_id": sid, "gp_name": sname, "block_name": blk,
+                        "operator_name": opn, "phone_number": ph,
+                        "last_updated": int(time.time())
+                    }])
 
                 update_list()
                 dlg.destroy()
@@ -5067,6 +5127,7 @@ del "%~f0"
         
         self.load_local_operators()
         self.switch_phonebook_mode("jjm")
+        self._sync_custom_schemes_cloud()
 
     def switch_phonebook_mode(self, mode):
         self.op_mode = "jjm"

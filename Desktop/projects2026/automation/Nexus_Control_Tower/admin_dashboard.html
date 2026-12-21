@@ -138,6 +138,9 @@
     <button class="nav-item" onclick="showSection('analytics',this)">
       <span class="icon">📈</span> Visual Analytics
     </button>
+    <button class="nav-item" onclick="showSection('schemes',this); loadCustomSchemes()">
+      <span class="icon">🗺️</span> Master Schemes
+    </button>
 
     <button class="nav-item" onclick="window.location.href='/logout'" style="color:var(--danger)">
       <span class="icon">🚪</span> Logout
@@ -503,6 +506,52 @@
     </div>
 
 
+
+    <!-- CLOUD MASTER SCHEMES -->
+    <div id="sec-schemes" class="section">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2>🗺️ Cloud Master Schemes (Synced Scheme IDs &amp; Blocks)</h2>
+          <p id="cs-meta" style="color:var(--muted);">Real-time Scheme ID, Block &amp; Operator additions synced across all client PCs.</p>
+        </div>
+        <button class="btn btn-primary" onclick="loadCustomSchemes()">🔄 Refresh</button>
+      </div>
+      <div class="card" style="margin-bottom:16px;">
+        <h3 style="margin-bottom:10px;font-size:.95rem;">➕ Add / Update Scheme ID &amp; Block (Syncs to All Clients)</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
+          <div><label style="font-size:.75rem;color:var(--muted);">Scheme ID *</label><input type="text" id="cs-id" placeholder="e.g. 20062921" style="margin-bottom:0;" /></div>
+          <div><label style="font-size:.75rem;color:var(--muted);">GP / Scheme Name *</label><input type="text" id="cs-gp" placeholder="Scheme Name" style="margin-bottom:0;" /></div>
+          <div><label style="font-size:.75rem;color:var(--muted);">Block Name</label><input type="text" id="cs-blk" placeholder="e.g. Machrehta" style="margin-bottom:0;" /></div>
+          <div><label style="font-size:.75rem;color:var(--muted);">Operator Name</label><input type="text" id="cs-op" placeholder="Operator Name" style="margin-bottom:0;" /></div>
+          <div><label style="font-size:.75rem;color:var(--muted);">Operator Phone</label><input type="text" id="cs-ph" placeholder="10-digit phone" style="margin-bottom:0;" /></div>
+          <div><button class="btn btn-primary" onclick="saveAdminCustomScheme()" style="width:100%;">💾 Save &amp; Sync</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="margin-bottom:12px;">
+          <input type="text" id="cs-search" placeholder="🔍 Search Scheme ID, GP Name, Block, Operator..." oninput="renderCustomSchemes()" style="max-width:380px;margin-bottom:0;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Scheme ID</th>
+                <th>GP / Scheme Name</th>
+                <th>Block</th>
+                <th>Operator Name</th>
+                <th>Phone</th>
+                <th>Updated By</th>
+                <th>Last Updated</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="cs-table-body">
+              <tr><td colspan="8" class="empty">Open Master Schemes or click Refresh to load...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
 
   </div>
 </div>
@@ -1395,6 +1444,88 @@ function renderSelectedLiveStats() {
   document.getElementById('lc-scada-new').textContent = target.scada_new;
 
   fileEl.textContent = target.last_report_file ? `📁 Last File: ${target.last_report_file}` : '';
+}
+
+let _customSchemesCache = [];
+
+async function loadCustomSchemes() {
+  try {
+    const r = await fetch('/api/admin/custom_schemes');
+    if (!r.ok) return;
+    const data = await r.json();
+    _customSchemesCache = data.entries || [];
+    document.getElementById('cs-meta').textContent = `Total cloud-synced Scheme IDs: ${_customSchemesCache.length}`;
+    renderCustomSchemes();
+  } catch (e) {
+    console.error('Failed to load custom schemes:', e);
+  }
+}
+
+function renderCustomSchemes() {
+  const q = (document.getElementById('cs-search')?.value || '').trim().toLowerCase();
+  const list = q ? _customSchemesCache.filter(e =>
+    [e.scheme_id, e.gp_name, e.block_name, e.operator_name, e.phone_number, e.client_name]
+      .some(v => String(v || '').toLowerCase().includes(q))
+  ) : _customSchemesCache;
+  const tbody = document.getElementById('cs-table-body');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="empty">No cloud-synced custom schemes yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(e => {
+    const ts = e.last_updated ? new Date(e.last_updated * 1000).toLocaleString() : '—';
+    return `<tr>
+      <td class="mono">${e.scheme_id}</td>
+      <td>${e.gp_name}</td>
+      <td>${e.block_name}</td>
+      <td>${e.operator_name || '—'}</td>
+      <td class="mono">${e.phone_number || '—'}</td>
+      <td>${e.client_name || 'Admin'}</td>
+      <td style="font-size:.78rem;color:var(--muted)">${ts}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteAdminCustomScheme('${e.scheme_id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+async function saveAdminCustomScheme() {
+  const sid = document.getElementById('cs-id').value.trim();
+  const gp = document.getElementById('cs-gp').value.trim();
+  const blk = document.getElementById('cs-blk').value.trim();
+  const op = document.getElementById('cs-op').value.trim();
+  const ph = document.getElementById('cs-ph').value.trim();
+  if (!sid || !gp) { showToast('Scheme ID and GP Name are required', true); return; }
+  try {
+    const r = await fetch('/api/sync_custom_schemes', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        hwid: 'ADMIN',
+        entries: [{ scheme_id: sid, gp_name: gp, block_name: blk, operator_name: op, phone_number: ph, last_updated: Math.floor(Date.now()/1000) }]
+      })
+    });
+    if (r.ok) {
+      showToast('Scheme saved & synced to cloud!');
+      ['cs-id','cs-gp','cs-blk','cs-op','cs-ph'].forEach(id => document.getElementById(id).value = '');
+      loadCustomSchemes();
+    }
+  } catch (e) {
+    showToast('Failed to save scheme', true);
+  }
+}
+
+async function deleteAdminCustomScheme(sid) {
+  if (!confirm(`Delete Scheme ID ${sid} from cloud master?`)) return;
+  try {
+    const r = await fetch('/api/admin/delete_custom_scheme', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ scheme_id: sid })
+    });
+    if (r.ok) {
+      showToast('Deleted from cloud master');
+      loadCustomSchemes();
+    }
+  } catch (e) {}
 }
 
 window.onload = function() {
