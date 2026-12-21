@@ -134,6 +134,38 @@ jobs:
           $resp = Invoke-RestMethod -Uri "http://devash.in/api/admin/publish_version" -Method Post -Body $body -ContentType "application/json" -TimeoutSec 15
           Write-Host "✅ Successfully published version to database: ${{ env.CLIENT_VERSION }}"
 
+  # ─── JOB 2B: Build Trial Windows EXE (runs ONLY on dev; no S3/ECS/client deploy) ──
+  build-trial-exe:
+    name: Build Trial Windows EXE (dev only)
+    runs-on: windows-latest
+    needs: validate
+    if: github.ref == 'refs/heads/dev'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller customtkinter pandas selenium webdriver_manager python-dotenv openpyxl requests beautifulsoup4 schedule opencv-python pillow tkcalendar babel pywin32
+
+      - name: Build Trial EXE with PyInstaller
+        working-directory: Desktop/projects2026/automation
+        run: pyinstaller --noconfirm NexusSyncPro_Advanced.spec
+
+      - name: Upload Trial EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: trial-exe-v19.1
+          path: Desktop/projects2026/automation/dist/*.exe
+          retention-days: 7
+
   # ─── JOB 3: Build & Push Docker Image to ECR ────────────────────────────
   build-docker:
     name: Build & Push Docker Image
