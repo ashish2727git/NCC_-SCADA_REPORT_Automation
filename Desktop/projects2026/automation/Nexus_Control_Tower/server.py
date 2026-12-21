@@ -1114,6 +1114,12 @@ def _reconcile_central_master(ms: dict) -> dict:
     sim_rows = ms.setdefault("sim_mail_rows", [])
     om_rows = ms.setdefault("om_rows", [])
     specs_by_id = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("rows_779", []) if r.get("scheme_id")}
+    name_to_id_779 = {}
+    for r in ms.get("rows_779", []):
+        r_id = str(r.get("scheme_id", "")).strip()
+        r_nm = " ".join(str(r.get("scheme_name", "")).lower().split())
+        if r_id and r_nm:
+            name_to_id_779.setdefault(r_nm, r_id)
 
     # Build sent IDs set (schemes in INTEGRATION SENT MAIL DATA that have Mail Sent Date in col Z)
     sent_ids = set()
@@ -1136,11 +1142,13 @@ def _reconcile_central_master(ms: dict) -> dict:
         if jid:
             by_jjm_id[jid] = mr
 
-    # Append newly added SCADA items
+    # Append newly added SCADA items (resolve Scheme ID from 779 by name if missing)
     for sc in (ms.get("last_scada_total") or []):
         sid = str(sc.get("scheme_id", "")).strip()
         snm = str(sc.get("name", "")).strip()
         blk = str(sc.get("block", "")).strip()
+        if not sid and snm:
+            sid = name_to_id_779.get(" ".join(snm.lower().split()), "")
         if not sid and not snm:
             continue
         if sid and sid not in by_scada_id:

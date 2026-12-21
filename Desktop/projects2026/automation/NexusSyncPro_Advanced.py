@@ -5250,17 +5250,39 @@ del "%~f0"
         by_jjm_id = {str(r.get("jjm_id", "")).strip(): r for r in ms.get("matching_rows", []) if r.get("jjm_id")}
         sim_by_id = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("sim_mail_rows", []) if r.get("scheme_id")}
 
-        # Helper to resolve ID from name via 779/matching
+        # Helper to resolve ID from name via 779 (primary) and existing matching rows
         name_to_id = {}
+        for r in ms.get("rows_779", []):
+            r_id = str(r.get("scheme_id", "")).strip()
+            r_nm = " ".join(str(r.get("scheme_name", "")).lower().split())
+            if r_id and r_nm:
+                name_to_id.setdefault(r_nm, r_id)
         for r in ms.get("matching_rows", []):
             if r.get("scada_name") and r.get("scheme_id"):
-                name_to_id[" ".join(r["scada_name"].lower().split())] = r["scheme_id"]
+                name_to_id.setdefault(" ".join(r["scada_name"].lower().split()), r["scheme_id"])
             if r.get("jjm_name") and r.get("jjm_id"):
-                name_to_id[" ".join(r["jjm_name"].lower().split())] = r["jjm_id"]
+                name_to_id.setdefault(" ".join(r["jjm_name"].lower().split()), r["jjm_id"])
+
+        def _resolve_id_from_779_or_matching(raw_name):
+            norm = " ".join(str(raw_name or "").lower().split())
+            if not norm:
+                return ""
+            if norm in name_to_id:
+                return name_to_id[norm]
+            # Fallback: strip common suffixes/punctuation or match unique substring in 779
+            clean = norm.replace("_", " ").replace("-", " ").strip()
+            clean = " ".join(clean.split())
+            if clean in name_to_id:
+                return name_to_id[clean]
+            matches = [rid for rnm, rid in name_to_id.items() if clean and (clean in rnm or rnm in clean)]
+            return matches[0] if len(set(matches)) == 1 else ""
+
+        op_scada = getattr(self, "scada_operator_data", {}) or {}
+        op_jjm = getattr(self, "jjm_operator_data", {}) or {}
 
         last_scada = []
         for snm in scada_raw:
-            sid = str(gp_ids.get(snm, "")).strip() or name_to_id.get(" ".join(str(snm).lower().split()), "")
+            sid = str(gp_ids.get(snm, "")).strip() or _resolve_id_from_779_or_matching(snm)
             sp = specs_by_id.get(sid, {})
             blk = sp.get("block", "")
             last_scada.append({"scheme_id": sid, "name": snm, "block": blk})
@@ -5269,15 +5291,18 @@ del "%~f0"
                 ms.setdefault("matching_rows", []).append(new_mr)
                 by_scada_id[sid] = new_mr
                 if sid not in sim_by_id:
-                    ms.setdefault("sim_mail_rows", []).append({
+                    op_rec = op_scada.get(snm) or op_jjm.get(snm) or {}
+                    new_sr = {
                         "state": "Uttar Pradesh", "district": sp.get("district", "Sitapur"),
                         "scheme_id": sid, "block": blk, "gp": sp.get("scheme_name", snm), "village": sp.get("scheme_name", snm),
                         "sim_no": "", "modem": "", "imei": "", "ncc1": "9866701474", "ncc2": "9121261660",
                         "inst_date": "", "motor": sp.get("motor", ""), "site_status": "FULLY AUTO MODE",
                         "solar": sp.get("solar", ""), "pump_lpm": sp.get("pump_lpm", ""), "tank": sp.get("tank", ""),
-                        "op_name": "", "op_no": "", "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE",
+                        "op_name": op_rec.get("operator_name", ""), "op_no": op_rec.get("phone_number", ""), "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE",
                         "doser": "YES", "add_info": "AT GOOD CONDITION", "mail_sent_date": ""
-                    })
+                    }
+                    ms.setdefault("sim_mail_rows", []).append(new_sr)
+                    sim_by_id[sid] = new_sr
 
         last_jjm = []
         jjm_portal_ids = set()
