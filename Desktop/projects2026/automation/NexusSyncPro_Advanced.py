@@ -5430,18 +5430,19 @@ del "%~f0"
         self.m5_set_mail_btn = ctk.CTkButton(self.m5_btns, text="📅 Set Mail Sent Date (Col Z)", height=26, width=185, fg_color="#eab308", text_color="#0f172a", font=("Segoe UI", 10, "bold"), command=self._m5_set_mail_sent_date)
         self.m5_import_om_btn = ctk.CTkButton(self.m5_btns, text="📥 Import O&M (.xlsx)", height=26, width=135, fg_color="#d97706", font=("Segoe UI", 10, "bold"), command=self._m5_import_om_excel)
 
-        box = ctk.CTkFrame(self.tab_master5, fg_color=CLR_LOG_BG, corner_radius=6, border_width=1, border_color=CLR_BORDER)
-        box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
-        box.rowconfigure(0, weight=1)
-        box.columnconfigure(0, weight=1)
+        self.m5_box = ctk.CTkFrame(self.tab_master5, fg_color=CLR_LOG_BG, corner_radius=6, border_width=1, border_color=CLR_BORDER)
+        self.m5_box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        self.m5_box.rowconfigure(0, weight=1)
+        self.m5_box.columnconfigure(0, weight=1)
 
-        self.m5_tree = ttk.Treeview(box, columns=("sr_no",), show="headings", style="Nexus.Treeview")
+        self.m5_tree = ttk.Treeview(self.m5_box, columns=("sr_no",), show="headings", style="Nexus.Treeview")
         self.m5_tree.tag_configure("blue_lcs", background="#0284c7", foreground="#ffffff")
         self.m5_tree.tag_configure("yellow_notlive", background="#ca8a04", foreground="#ffffff")
         self.m5_tree.tag_configure("red_notlcs", background="#dc2626", foreground="#ffffff")
+        self.m5_tree.tag_configure("om_yes", background="#065f46", foreground="#ecfdf5")
 
-        v_sb = ctk.CTkScrollbar(box, orientation="vertical", command=self.m5_tree.yview)
-        h_sb = ctk.CTkScrollbar(box, orientation="horizontal", command=self.m5_tree.xview)
+        v_sb = ctk.CTkScrollbar(self.m5_box, orientation="vertical", command=self.m5_tree.yview)
+        h_sb = ctk.CTkScrollbar(self.m5_box, orientation="horizontal", command=self.m5_tree.xview)
         self.m5_tree.configure(yscrollcommand=v_sb.set, xscrollcommand=h_sb.set)
         self.m5_tree.grid(row=0, column=0, sticky="nsew", padx=(2, 0), pady=(2, 0))
         v_sb.grid(row=0, column=1, sticky="ns", pady=(2, 0))
@@ -5449,8 +5450,93 @@ del "%~f0"
 
         self.m5_ctrl = _ExcelTreeController(self.m5_tree, self, {"sr_no": "Sr No"}, sr_no_col="sr_no")
         self.m5_tree.bind("<Double-1>", self._on_m5_double_click)
+
+        # 4 separate tables container for '2. Target Work List' (2x2 layout matching original Excel)
+        self.m5_tw_box = ctk.CTkFrame(self.tab_master5, fg_color="transparent")
+        self.m5_tw_box.rowconfigure(0, weight=1)
+        self.m5_tw_box.rowconfigure(1, weight=1)
+        self.m5_tw_box.columnconfigure(0, weight=1)
+        self.m5_tw_box.columnconfigure(1, weight=1)
+        self.m5_tw_tables = {}
+        tw_specs = [
+            ("not_live", 0, 0, "1. INTEGRATION COMPLETED BUT NOT SHOWN IN LIVE EVEN ONCE", "#ca8a04", ("sr_no", "scheme_id", "block", "gp_name", "remarks"), [("sr_no", "Sr", 38), ("scheme_id", "Scheme ID", 82), ("block", "Block", 90), ("gp_name", "GP Name", 175), ("remarks", "Remark", 160)]),
+            ("in_lcs", 0, 1, "2. SCHEMES SHOWING IN LCS BUT NOT GIVEN FOR INTEGRATION", "#0284c7", ("sr_no", "scheme_id", "gp_name", "block", "remarks"), [("sr_no", "Sr", 38), ("scheme_id", "Scheme ID", 82), ("gp_name", "SCADA GP Name", 175), ("block", "Block", 90), ("remarks", "Remarks", 160)]),
+            ("summary", 1, 0, "3. SUMMARY COUNTS & NOT IN LCS", "#334155", ("metric", "val", "extra"), [("metric", "Category / JJM ID", 230), ("val", "Count / JJM Scheme Name", 210), ("extra", "Block / Note", 110)]),
+            ("removed", 1, 1, "4. SCHEMES REMOVED FROM JJM", "#dc2626", ("sr_no", "scheme_id", "gp_name", "block", "remarks"), [("sr_no", "Sr", 38), ("scheme_id", "Scheme ID", 82), ("gp_name", "Scheme Name", 175), ("block", "Block", 90), ("remarks", "Remarks", 160)]),
+        ]
+        for key, gr, gc, title, hdr_clr, col_ids, col_defs in tw_specs:
+            card = ctk.CTkFrame(self.m5_tw_box, fg_color=CLR_LOG_BG, corner_radius=6, border_width=1, border_color=CLR_BORDER)
+            card.grid(row=gr, column=gc, sticky="nsew", padx=4, pady=4)
+            card.rowconfigure(1, weight=1)
+            card.columnconfigure(0, weight=1)
+            lbl = ctk.CTkLabel(card, text=title, fg_color=hdr_clr, text_color="#ffffff", font=("Segoe UI", 10, "bold"), corner_radius=4, anchor="w", padx=8)
+            lbl.grid(row=0, column=0, columnspan=2, sticky="ew", padx=2, pady=(2, 2))
+            tr = ttk.Treeview(card, columns=col_ids, show="headings", style="Nexus.Treeview")
+            for cid, cname, cw in col_defs:
+                tr.heading(cid, text=cname)
+                tr.column(cid, width=cw, minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id") else "w")
+            vs = ctk.CTkScrollbar(card, orientation="vertical", command=tr.yview)
+            hs = ctk.CTkScrollbar(card, orientation="horizontal", command=tr.xview)
+            tr.configure(yscrollcommand=vs.set, xscrollcommand=hs.set)
+            tr.grid(row=1, column=0, sticky="nsew", padx=(2, 0))
+            vs.grid(row=1, column=1, sticky="ns")
+            hs.grid(row=2, column=0, sticky="ew", padx=(2, 0), pady=(0, 2))
+            if key in ("not_live", "in_lcs", "removed"):
+                tr.bind("<Double-1>", lambda e, k=key, t=tr: self._on_m5_tw_double_click(e, k, t))
+            self.m5_tw_tables[key] = {"tree": tr, "label": lbl, "base_title": title}
+
         self.refresh_master5_tab()
         self._sync_m5_cloud(refresh_ui=True)
+
+    def _on_m5_tw_double_click(self, event, table_key, tree):
+        row_id = tree.identify_row(event.y)
+        col_id = tree.identify_column(event.x)
+        if not row_id or not col_id:
+            return
+        c_idx = int(col_id.replace("#", "")) - 1
+        if c_idx != 4:
+            return
+        bbox = tree.bbox(row_id, col_id)
+        if not bbox:
+            return
+        if self._m5_editor and self._m5_editor.winfo_exists():
+            self._m5_editor.destroy()
+        vals = list(tree.item(row_id, "values"))
+        old_v = str(vals[c_idx]) if c_idx < len(vals) else ""
+        x, y, w, h = bbox
+        ent = tk.Entry(tree, font=("Segoe UI", 10), bg="#0f172a", fg="#38bdf8", insertbackground="#38bdf8", relief="solid", bd=1)
+        ent.place(x=x, y=y, width=max(w, 80), height=h)
+        ent.insert(0, old_v)
+        ent.select_range(0, tk.END)
+        ent.focus_set()
+        self._m5_editor = ent
+
+        def commit(_e=None):
+            if not ent.winfo_exists():
+                return
+            nv = ent.get().strip()
+            ent.destroy()
+            self._m5_editor = None
+            if nv == old_v:
+                return
+            vals[c_idx] = nv
+            tree.item(row_id, values=vals)
+            sid = str(vals[1]).strip()
+            ms = self._load_m5_state()
+            if table_key == "not_live":
+                ms.setdefault("not_live_remarks", {})[sid] = nv
+            elif table_key == "in_lcs":
+                ms.setdefault("lcs_pending_remarks", {})[sid] = nv
+            elif table_key == "removed":
+                for rr in ms.get("removed_from_jjm", []):
+                    if str(rr.get("scheme_id", "")).strip() == sid:
+                        rr["remarks"] = nv
+                        break
+            self._save_m5_state(ms, sync_cloud=True)
+
+        ent.bind("<Return>", commit)
+        ent.bind("<FocusOut>", commit)
+        ent.bind("<Escape>", lambda _e: (ent.destroy(), setattr(self, "_m5_editor", None)))
 
     def _on_m5_double_click(self, event):
         if self.m5_tree.identify_region(event.x, event.y) != "cell":
@@ -5587,6 +5673,13 @@ del "%~f0"
             b.pack_forget()
         sent_ids = {str(r.get("scheme_id", "")).strip() for r in ms.get("sim_mail_rows", []) if str(r.get("mail_sent_date", "")).strip()}
 
+        if sh == "2. Target Work List":
+            self.m5_box.pack_forget()
+            self.m5_tw_box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        else:
+            self.m5_tw_box.pack_forget()
+            self.m5_box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+
         if sh == "1. SCADA & JJM Matching":
             cols = ("sr_no", "scheme_id", "block", "scada_name", "jjm_id", "jjm_block", "jjm_name", "remarks")
             self.m5_tree.configure(columns=cols)
@@ -5599,42 +5692,55 @@ del "%~f0"
                 if not q or any(q in str(x).lower() for x in rt):
                     rows.append(rt)
             self.m5_ctrl.set_rows(rows)
-            for iid in self.m5_tree.get_children(""):
-                v = self.m5_tree.item(iid, "values")
-                sid, snm, jnm = str(v[1]).strip(), str(v[3]).strip(), str(v[6]).strip()
-                if snm and not jnm:
-                    self.m5_tree.item(iid, tags=("yellow_notlive" if sid in sent_ids else "blue_lcs",))
-                elif jnm and not snm:
-                    self.m5_tree.item(iid, tags=("red_notlcs",))
-            self.m5_info_lbl.configure(text=f"Matching: {len(rows)} rows  •  Blue=LCS Not in JJM | Yellow=Sent Not Live | Red=Not in LCS")
+            self.m5_info_lbl.configure(text=f"Matching: {len(rows)} rows (Double-click cell to edit)")
 
         elif sh == "2. Target Work List":
-            cols = ("sr_no", "category", "scheme_id", "block", "gp_name", "remarks")
-            self.m5_tree.configure(columns=cols)
-            for cid, w in (("sr_no", 45), ("category", 220), ("scheme_id", 95), ("block", 115), ("gp_name", 260), ("remarks", 220)):
-                self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id") else "w")
-            self.m5_ctrl.update_columns({"sr_no": "Sr No", "category": "Target Category", "scheme_id": "Scheme ID", "block": "Block", "gp_name": "GP / Scheme Name", "remarks": "Remark"})
-            rows = []
             nl_rem, lcs_rem = ms.get("not_live_remarks", {}), ms.get("lcs_pending_remarks", {})
+            nl_rows, lcs_rows, not_in_lcs_rows = [], [], []
+            scada_count = jjm_count = 0
             for mr in ms.get("matching_rows", []):
                 sid, snm, jnm = str(mr.get("scheme_id", "")).strip(), str(mr.get("scada_name", "")).strip(), str(mr.get("jjm_name", "")).strip()
+                if snm:
+                    scada_count += 1
+                if jnm:
+                    jjm_count += 1
                 if snm and not jnm:
-                    cat = "Integration Done (Not Live)" if sid in sent_ids else "In LCS (Not Given)"
-                    rem = nl_rem.get(sid, "") if sid in sent_ids else lcs_rem.get(sid, "")
-                    rt = (len(rows) + 1, cat, sid, mr.get("block", ""), snm, rem)
-                    if not q or any(q in str(x).lower() for x in rt):
-                        rows.append(rt)
+                    if sid in sent_ids:
+                        rt = (len(nl_rows) + 1, sid, mr.get("block", ""), snm, nl_rem.get(sid, ""))
+                        if not q or any(q in str(x).lower() for x in rt):
+                            nl_rows.append(rt)
+                    else:
+                        rt = (len(lcs_rows) + 1, sid, snm, mr.get("block", ""), lcs_rem.get(sid, ""))
+                        if not q or any(q in str(x).lower() for x in rt):
+                            lcs_rows.append(rt)
+                elif jnm and not snm:
+                    not_in_lcs_rows.append((mr.get("jjm_id", ""), jnm, mr.get("jjm_block", "")))
+            rem_rows = []
             for rr in ms.get("removed_from_jjm", []):
-                rt = (len(rows) + 1, "Removed from JJM", rr.get("scheme_id", ""), rr.get("block", ""), rr.get("gp_name", ""), rr.get("remarks", ""))
+                rt = (len(rem_rows) + 1, rr.get("scheme_id", ""), rr.get("gp_name", ""), rr.get("block", ""), rr.get("remarks", ""))
                 if not q or any(q in str(x).lower() for x in rt):
-                    rows.append(rt)
-            self.m5_ctrl.set_rows(rows)
-            for iid in self.m5_tree.get_children(""):
-                v = self.m5_tree.item(iid, "values")
-                if "Not Live" in v[1]: self.m5_tree.item(iid, tags=("yellow_notlive",))
-                elif "Not Given" in v[1]: self.m5_tree.item(iid, tags=("blue_lcs",))
-                else: self.m5_tree.item(iid, tags=("red_notlcs",))
-            self.m5_info_lbl.configure(text=f"Target Work List: {len(rows)} items (Double-click Remark to edit)")
+                    rem_rows.append(rt)
+            om_rem_cnt = sum(1 for om in ms.get("om_rows", []) if str(om.get("status", "")).lower() != "yes")
+            sum_rows = [
+                ("INTEGRATION DONE BUT NOT SHOWN IN LIVE", len(nl_rows), ""),
+                ("BALANCE TO GIVE INTEGRATION (IN LCS)", len(lcs_rows), ""),
+                ("TOTAL INTEGRATED JJM SCHEMES", jjm_count, ""),
+                ("SCHEMES REMOVED FROM JJM", len(rem_rows), ""),
+                ("TOTAL LCS (SCADA) SCHEMES", scada_count, ""),
+                ("O&M SCHEMES REMAINING", om_rem_cnt, ""),
+                ("--- NOT IN LCS BUT SHOWING IN JJM ---", len(not_in_lcs_rows), ""),
+            ] + not_in_lcs_rows
+
+            for key, data in (("not_live", nl_rows), ("in_lcs", lcs_rows), ("removed", rem_rows), ("summary", sum_rows)):
+                tbl = self.m5_tw_tables[key]
+                tr = tbl["tree"]
+                for item in tr.get_children(""):
+                    tr.delete(item)
+                for row in data:
+                    tr.insert("", "end", values=row)
+                cnt = len(data) if key != "summary" else len(not_in_lcs_rows)
+                tbl["label"].configure(text=f"{tbl['base_title']} ({cnt})")
+            self.m5_info_lbl.configure(text=f"Target Work List: 4 Separate Tables (Double-click Remark in Tables 1, 2, 4 to edit)")
 
         elif sh == "3. O&M Status":
             self.m5_import_om_btn.pack(side="left", padx=4)
@@ -5643,13 +5749,25 @@ del "%~f0"
             for cid, w in (("sr_no", 50), ("scheme_id", 105), ("block", 130), ("scheme", 320), ("status", 140)):
                 self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "status") else "w")
             self.m5_ctrl.update_columns({"sr_no": "S.NO", "scheme_id": "Scheme ID", "block": "Block", "scheme": "Scheme", "status": "Integration Status"})
+            lcs_not_given_ids = {str(mr.get("scheme_id", "")).strip() for mr in ms.get("matching_rows", []) if mr.get("scada_name") and not mr.get("jjm_name") and str(mr.get("scheme_id", "")).strip() not in sent_ids}
             rows = []
             for om in ms.get("om_rows", []):
                 rt = (len(rows) + 1, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No"))
                 if not q or any(q in str(x).lower() for x in rt):
                     rows.append(rt)
             self.m5_ctrl.set_rows(rows)
-            self.m5_info_lbl.configure(text=f"O&M Integration Status: {len(rows)} schemes (Auto: Yes / Server Issue / No)")
+            for iid in self.m5_tree.get_children(""):
+                v = self.m5_tree.item(iid, "values")
+                oid, st = str(v[1]).strip(), str(v[4]).strip().lower()
+                if st == "yes":
+                    self.m5_tree.item(iid, tags=("om_yes",))
+                elif "server" in st:
+                    self.m5_tree.item(iid, tags=("red_notlcs",))
+                elif oid in sent_ids:
+                    self.m5_tree.item(iid, tags=("yellow_notlive",))
+                elif oid in lcs_not_given_ids:
+                    self.m5_tree.item(iid, tags=("blue_lcs",))
+            self.m5_info_lbl.configure(text=f"O&M Integration Status: {len(rows)} schemes  •  Blue=In LCS Not Given | Yellow=Sent Not Live | Red=Server Issue | Green=Yes")
 
         elif sh == "4. 779 Directory":
             cols = ("sr_no", "scheme_id", "block", "scheme_name", "phase", "motor", "solar", "tank", "pump_lpm")
@@ -5720,36 +5838,52 @@ del "%~f0"
         ws1.append(["Sr No", "Scheme Id", "Block Name", "TOTAL SCADA SCHEMS", "Scheme id", "Block Name", "TOTAL INTEGRATED JJM SCHEMES", "REMARKS"])
         for c in ws1[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
         for idx, mr in enumerate(ms.get("matching_rows", []), 1):
-            sid, snm, jnm = str(mr.get("scheme_id", "")).strip(), str(mr.get("scada_name", "")).strip(), str(mr.get("jjm_name", "")).strip()
-            ws1.append([idx, sid, mr.get("block", ""), snm, mr.get("jjm_id", ""), mr.get("jjm_block", ""), jnm, mr.get("remarks", "")])
-            if snm and not jnm: ws1.cell(idx + 1, 4).fill = yellow_fill if sid in sent_ids else blue_fill
-            if jnm and not snm:
-                for ci in (5, 7, 8): ws1.cell(idx + 1, ci).fill = red_fill
+            ws1.append([idx, str(mr.get("scheme_id", "")).strip(), mr.get("block", ""), str(mr.get("scada_name", "")).strip(), mr.get("jjm_id", ""), mr.get("jjm_block", ""), str(mr.get("jjm_name", "")).strip(), mr.get("remarks", "")])
 
         ws2 = wb.create_sheet("TARGET WORK LIST (2)")
-        ws2.append(["Category", "Sr No", "Scheme ID", "Block", "GP / Scheme Name", "Remark"])
-        for c in ws2[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
         nl_rem, lcs_rem = ms.get("not_live_remarks", {}), ms.get("lcs_pending_remarks", {})
-        nl_i = lcs_i = 0
+        nl_list, lcs_list = [], []
         for mr in ms.get("matching_rows", []):
             sid, snm, jnm = str(mr.get("scheme_id", "")).strip(), str(mr.get("scada_name", "")).strip(), str(mr.get("jjm_name", "")).strip()
             if snm and not jnm:
                 if sid in sent_ids:
-                    nl_i += 1
-                    ws2.append(["INTEGRATION COMPLETED (NOT LIVE)", nl_i, sid, mr.get("block", ""), snm, nl_rem.get(sid, "")])
-                    ws2.cell(ws2.max_row, 1).fill = yellow_fill
+                    nl_list.append((sid, mr.get("block", ""), snm, nl_rem.get(sid, "")))
                 else:
-                    lcs_i += 1
-                    ws2.append(["IN LCS (NOT GIVEN FOR INTEGRATION)", lcs_i, sid, mr.get("block", ""), snm, lcs_rem.get(sid, "")])
-                    ws2.cell(ws2.max_row, 1).fill = blue_fill
-        for ri, rr in enumerate(ms.get("removed_from_jjm", []), 1):
-            ws2.append(["REMOVED FROM JJM", ri, rr.get("scheme_id", ""), rr.get("block", ""), rr.get("gp_name", ""), rr.get("remarks", "")])
+                    lcs_list.append((sid, snm, mr.get("block", ""), lcs_rem.get(sid, "")))
+        rem_list = ms.get("removed_from_jjm", [])
+        ws2.cell(2, 2, "INTEGRATION COMPLETED BUT NOT SHOWN IN LIVE EVEN ONCE").fill = yellow_fill
+        ws2.cell(2, 8, "SCHEMES SHOWING IN LCS BUT NOT GIVEN FOR INTEGRATION").fill = blue_fill
+        for ci, h in enumerate(["Srno", "Scheme id", "Block", "Gp names", "Remark"], 2):
+            c = ws2.cell(4, ci, h); c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        for ci, h in enumerate(["Srno", "Scheme Id", "SCADA GP NAMES", "Block", "Remarks"], 8):
+            c = ws2.cell(4, ci, h); c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        for i, row in enumerate(nl_list, 1):
+            for ci, val in enumerate([i, row[0], row[1], row[2], row[3]], 2):
+                ws2.cell(4 + i, ci, val).border = bdr
+        for i, row in enumerate(lcs_list, 1):
+            for ci, val in enumerate([i, row[0], row[1], row[2], row[3]], 8):
+                ws2.cell(4 + i, ci, val).border = bdr
+        rem_start = max(len(nl_list), len(lcs_list)) + 7
+        ws2.cell(rem_start, 8, "Schemes Removed from JJM").fill = red_fill
+        for ci, h in enumerate(["Srno", "Scheme Id", "Scheme Name", "Block", "Remarks"], 8):
+            c = ws2.cell(rem_start + 1, ci, h); c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        for i, rr in enumerate(rem_list, 1):
+            for ci, val in enumerate([i, rr.get("scheme_id", ""), rr.get("gp_name", ""), rr.get("block", ""), rr.get("remarks", "")], 8):
+                ws2.cell(rem_start + 1 + i, ci, val).border = bdr
 
         ws3 = wb.create_sheet("O&M SCHEMES INTEGRATION STATUS")
         ws3.append(["S. NO.", "Scheme ID", "Block", "Scheme", "Integration Status"])
         for c in ws3[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        lcs_not_given_ids = {str(mr.get("scheme_id", "")).strip() for mr in ms.get("matching_rows", []) if mr.get("scada_name") and not mr.get("jjm_name") and str(mr.get("scheme_id", "")).strip() not in sent_ids}
         for idx, om in enumerate(ms.get("om_rows", []), 1):
-            ws3.append([idx, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No")])
+            oid, st = str(om.get("scheme_id", "")).strip(), str(om.get("status", "No")).strip()
+            ws3.append([idx, oid, om.get("block", ""), om.get("scheme", ""), st])
+            if "server" in st.lower():
+                for ci in range(1, 6): ws3.cell(idx + 1, ci).fill = red_fill
+            elif oid in sent_ids:
+                for ci in range(1, 6): ws3.cell(idx + 1, ci).fill = yellow_fill
+            elif oid in lcs_not_given_ids:
+                for ci in range(1, 6): ws3.cell(idx + 1, ci).fill = blue_fill
 
         ws4 = wb.create_sheet("779")
         ws4.append(["S.No.", "Agency", "District", "Scheme ID", "Block Name", "Phase2/Phase3", "Scheme Name", "Pump", "Solar / Power Capacity (KW)", "OHSR Capacity (KL)", "Pumping Plant (LPM)", "OHSR Staging (M)"])
