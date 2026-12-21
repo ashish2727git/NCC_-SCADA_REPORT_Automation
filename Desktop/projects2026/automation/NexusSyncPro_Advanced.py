@@ -5250,13 +5250,47 @@ del "%~f0"
         by_jjm_id = {str(r.get("jjm_id", "")).strip(): r for r in ms.get("matching_rows", []) if r.get("jjm_id")}
         sim_by_id = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("sim_mail_rows", []) if r.get("scheme_id")}
 
-        # Helper to resolve ID from name via 779 (primary) and existing matching rows
+        # Load existing master_schemes.json + custom_master_schemes.json for Scheme ID, Block & Operator lookup
+        m_master = {"by_scheme_id": {}, "by_scada_name": {}, "by_jjm_name": {}, "by_master_name": {}, "operators_by_id": {}, "operators_by_name": {}}
+        for mp in (
+            os.path.join(_PATCH_DIR, "master_schemes.json"),
+            os.path.join(_BASE_DIR, "master_schemes.json"),
+            os.path.join(getattr(sys, "_MEIPASS", ""), "master_schemes.json"),
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "master_schemes.json"),
+        ):
+            if mp and os.path.exists(mp):
+                try:
+                    with open(mp, "r", encoding="utf-8") as mf:
+                        m_master = json.load(mf)
+                    break
+                except Exception:
+                    pass
+        cm_file = os.path.join(_BASE_DIR, "custom_master_schemes.json")
+        if os.path.exists(cm_file):
+            try:
+                with open(cm_file, "r", encoding="utf-8") as cf:
+                    cm = json.load(cf)
+                for k in ("by_scheme_id", "by_scada_name", "by_jjm_name", "operators_by_id", "operators_by_name"):
+                    m_master.setdefault(k, {}).update(cm.get(k, {}))
+            except Exception:
+                pass
+        ops_by_id_m = m_master.get("operators_by_id", {})
+        ops_by_name_m = {" ".join(k.lower().split()): v for k, v in m_master.get("operators_by_name", {}).items()}
+        by_id_m = m_master.get("by_scheme_id", {})
+
+        # Helper to resolve ID from name via 779 (primary), existing master_schemes, and matching rows
         name_to_id = {}
         for r in ms.get("rows_779", []):
             r_id = str(r.get("scheme_id", "")).strip()
             r_nm = " ".join(str(r.get("scheme_name", "")).lower().split())
             if r_id and r_nm:
                 name_to_id.setdefault(r_nm, r_id)
+        for sec in ("by_scada_name", "by_jjm_name", "by_master_name"):
+            for k, v in m_master.get(sec, {}).items():
+                nk = " ".join(str(k).lower().split())
+                vid = str((v or {}).get("scheme_id", "")).strip()
+                if nk and vid:
+                    name_to_id.setdefault(nk, vid)
         for r in ms.get("matching_rows", []):
             if r.get("scada_name") and r.get("scheme_id"):
                 name_to_id.setdefault(" ".join(r["scada_name"].lower().split()), r["scheme_id"])
@@ -5280,29 +5314,42 @@ del "%~f0"
         op_scada = getattr(self, "scada_operator_data", {}) or {}
         op_jjm = getattr(self, "jjm_operator_data", {}) or {}
 
+        def _lookup_op_and_block(sid, snm, sp):
+            blk_val = sp.get("block", "") or (by_id_m.get(sid, {}) or {}).get("block", "")
+            op_r = ops_by_id_m.get(sid) or ops_by_name_m.get(" ".join(str(snm or "").lower().split())) or op_scada.get(snm) or op_jjm.get(snm) or {}
+            return blk_val, op_r.get("operator_name", ""), op_r.get("phone_number", "")
+
         last_scada = []
         for snm in scada_raw:
             sid = str(gp_ids.get(snm, "")).strip() or _resolve_id_from_779_or_matching(snm)
             sp = specs_by_id.get(sid, {})
-            blk = sp.get("block", "")
+            blk, op_nm, op_ph = _lookup_op_and_block(sid, snm, sp)
             last_scada.append({"scheme_id": sid, "name": snm, "block": blk})
             if sid and sid not in by_scada_id:
                 new_mr = {"scheme_id": sid, "block": blk, "scada_name": snm, "jjm_id": "", "jjm_block": "", "jjm_name": "", "remarks": ""}
                 ms.setdefault("matching_rows", []).append(new_mr)
                 by_scada_id[sid] = new_mr
                 if sid not in sim_by_id:
-                    op_rec = op_scada.get(snm) or op_jjm.get(snm) or {}
                     new_sr = {
                         "state": "Uttar Pradesh", "district": sp.get("district", "Sitapur"),
                         "scheme_id": sid, "block": blk, "gp": sp.get("scheme_name", snm), "village": sp.get("scheme_name", snm),
                         "sim_no": "", "modem": "", "imei": "", "ncc1": "9866701474", "ncc2": "9121261660",
                         "inst_date": "", "motor": sp.get("motor", ""), "site_status": "FULLY AUTO MODE",
                         "solar": sp.get("solar", ""), "pump_lpm": sp.get("pump_lpm", ""), "tank": sp.get("tank", ""),
-                        "op_name": op_rec.get("operator_name", ""), "op_no": op_rec.get("phone_number", ""), "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE",
+                        "op_name": op_nm, "op_no": op_ph, "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE",
                         "doser": "YES", "add_info": "AT GOOD CONDITION", "mail_sent_date": ""
                     }
                     ms.setdefault("sim_mail_rows", []).append(new_sr)
                     sim_by_id[sid] = new_sr
+            elif sid and sid in sim_by_id:
+                sr = sim_by_id[sid]
+                if not sr.get("block") and blk: sr["block"] = blk
+                if not sr.get("op_name") and op_nm: sr["op_name"] = op_nm
+                if not sr.get("op_no") and op_ph: sr["op_no"] = op_ph
+                if not sr.get("motor") and sp.get("motor"): sr["motor"] = sp.get("motor", "")
+                if not sr.get("solar") and sp.get("solar"): sr["solar"] = sp.get("solar", "")
+                if not sr.get("pump_lpm") and sp.get("pump_lpm"): sr["pump_lpm"] = sp.get("pump_lpm", "")
+                if not sr.get("tank") and sp.get("tank"): sr["tank"] = sp.get("tank", "")
 
         last_jjm = []
         jjm_portal_ids = set()
