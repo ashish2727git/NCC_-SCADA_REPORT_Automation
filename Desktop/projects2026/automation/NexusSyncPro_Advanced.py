@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "19.0"
+CLIENT_VERSION = "19.0.1"
 BASE_RUNTIME_VER = "18.1"
 
 def _patch_ver_tuple(v_str):
@@ -4684,12 +4684,35 @@ del "%~f0"
     def _launch_chrome_driver(self, is_download=True):
         """Launch Chrome reliably with CREATE_NO_WINDOW, profile-lock cleanup, and fallbacks."""
         import subprocess
-        # Clean stale Chromium lock files so a previous crash never blocks Chrome from opening
         profile_dir = os.path.join(_BASE_DIR, "chrome_portal_data") if is_download else CHROME_DATA_DIR
         os.makedirs(profile_dir, exist_ok=True)
-        for lock_name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
-            lp = os.path.join(profile_dir, lock_name)
-            if os.path.exists(lp):
+        prof_folder = os.path.basename(os.path.normpath(profile_dir))
+
+        # Terminate any orphaned chrome.exe specifically locking THIS profile directory
+        # (never touches the user's personal Chrome browser).
+        if os.name == "nt" and prof_folder:
+            try:
+                ps_cmd = (
+                    f"Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | "
+                    f"Where-Object {{ $_.CommandLine -like '*{prof_folder}*' }} | "
+                    f"ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}"
+                )
+                subprocess.run(
+                    ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd],
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=6,
+                )
+            except Exception:
+                pass
+
+        # Clean stale Chromium lock files (lexists handles broken symlinks like SingletonLock)
+        lock_paths = [
+            os.path.join(profile_dir, n) for n in ("SingletonLock", "SingletonCookie", "SingletonSocket", "Lockfile")
+        ] + [os.path.join(profile_dir, "Default", "Lock")]
+        for lp in lock_paths:
+            if os.path.lexists(lp):
                 try:
                     os.remove(lp)
                 except Exception:
@@ -4701,12 +4724,20 @@ del "%~f0"
                 svc.creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
             return svc
 
-        attempts = [
-            (True, True, False),   # 1) Selenium Manager + headless + dedicated profile
-            (False, True, False),  # 2) ChromeDriverManager + headless + dedicated profile
-            (True, False, False),  # 3) Selenium Manager + no profile lock (fresh temp)
-            (True, True, True),    # 4) Visible Chrome fallback if headless fails on client
-        ]
+        # Never fall back to a temp (no-profile) session for WhatsApp (is_download=False),
+        # otherwise WhatsApp Web opens logged out and asks to scan QR every time.
+        if is_download:
+            attempts = [
+                (True, True, False),   # 1) Selenium Manager + headless + dedicated profile
+                (False, True, False),  # 2) ChromeDriverManager + headless + dedicated profile
+                (True, False, False),  # 3) Selenium Manager + no profile lock (fresh temp)
+                (True, True, True),    # 4) Visible Chrome fallback if headless fails on client
+            ]
+        else:
+            attempts = [
+                (True, True, False),   # 1) Selenium Manager + persistent WhatsApp profile
+                (False, True, False),  # 2) ChromeDriverManager + persistent WhatsApp profile
+            ]
         last_err = None
         for use_sm, use_prof, force_visible in attempts:
             try:
@@ -4726,7 +4757,10 @@ del "%~f0"
         o = webdriver.ChromeOptions()
         if use_profile:
             pdir = profile_dir or (os.path.join(_BASE_DIR, "chrome_portal_data") if is_download else CHROME_DATA_DIR)
-            o.add_argument(f"user-data-dir={pdir}")
+            o.add_argument(f"--user-data-dir={pdir}")
+            o.add_argument("--profile-directory=Default")
+        o.add_argument("--no-first-run")
+        o.add_argument("--no-default-browser-check")
         o.add_argument("--no-sandbox")
         o.add_argument("--disable-dev-shm-usage")
         o.add_argument("--disable-gpu")
