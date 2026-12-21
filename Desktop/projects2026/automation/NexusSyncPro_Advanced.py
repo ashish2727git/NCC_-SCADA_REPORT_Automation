@@ -653,7 +653,8 @@ class NexusSyncPro(ctk.CTk):
                 self.show_setup_wizard()
         else:
             self.show_license_screen()
-        self.after(20, lambda: self.play_intro_video(lambda: (self.deiconify(), self.state('zoomed'))))
+        self.deiconify()
+        self.after(20, lambda: self.state('zoomed'))
 
     def _verify_saved_license(self):
         if os.path.exists(self.license_file):
@@ -3951,6 +3952,9 @@ del "%~f0"
     def robot_portal_download(self, force=False):
         with self.browser_lock:
             self.safe_log_update("\n[SYS] Initiating portal data pull...")
+            if not getattr(self, "_intro_played_once", False):
+                self._intro_played_once = True
+                self.after(0, lambda: self.play_intro_video(lambda: None))
 
             # ── ANTI-DUPLICATE DEBOUNCE: Skip if we just downloaded data ──
             existing_files = glob.glob(os.path.join(self.watch_folder, '*.xlsx'))
@@ -5436,10 +5440,10 @@ del "%~f0"
         self.m5_box.columnconfigure(0, weight=1)
 
         self.m5_tree = ttk.Treeview(self.m5_box, columns=("sr_no",), show="headings", style="Nexus.Treeview")
-        self.m5_tree.tag_configure("blue_lcs", background="#0284c7", foreground="#ffffff")
-        self.m5_tree.tag_configure("yellow_notlive", background="#ca8a04", foreground="#ffffff")
-        self.m5_tree.tag_configure("red_notlcs", background="#dc2626", foreground="#ffffff")
-        self.m5_tree.tag_configure("om_yes", background="#065f46", foreground="#ecfdf5")
+        self.m5_tree.tag_configure("blue_lcs", background="#e0f2fe", foreground="#075985")
+        self.m5_tree.tag_configure("yellow_notlive", background="#fef9c3", foreground="#854d0e")
+        self.m5_tree.tag_configure("red_notlcs", background="#fee2e2", foreground="#991b1b")
+        self.m5_tree.tag_configure("om_yes", background="#dcfce7", foreground="#166534")
 
         v_sb = ctk.CTkScrollbar(self.m5_box, orientation="vertical", command=self.m5_tree.yview)
         h_sb = ctk.CTkScrollbar(self.m5_box, orientation="horizontal", command=self.m5_tree.xview)
