@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('nexus_logo.ico', '.'), ('ncc_logo.png', '.'), ('intro video.mp4', '.'), ('master_schemes.json', '.')]
+datas = [('nexus_logo.ico', '.'), ('ncc_logo.png', '.'), ('intro video.mp4', '.'), ('master_schemes.json', '.'), ('master_sheet_base.json', '.')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('customtkinter')
@@ -89,7 +89,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='Ashish_Kumar_NexusSyncPro_v19.0',
+    name='Ashish_Kumar_NexusSyncPro_v19.1',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

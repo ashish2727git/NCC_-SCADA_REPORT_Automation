@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "19.0"
+CLIENT_VERSION = "19.1"
 BASE_RUNTIME_VER = "18.1"
 
 def _patch_ver_tuple(v_str):
@@ -1899,10 +1899,12 @@ del "%~f0"
         self.tab_dash = self.main_tabs.add("📊 SCADA DASHBOARD")
         self.tab_history = self.main_tabs.add("📂 HISTORICAL VIEWER")
         self.tab_notebook = self.main_tabs.add("📞 OPERATOR NOTEBOOK")
+        self.tab_master5 = self.main_tabs.add("🗂️ MASTER SHEET")
         # Hidden in client build (can be reactivated for testing)
         # self.tab_charts = self.main_tabs.add("📈 PERFORMANCE CHARTS")
         
         self.init_notebook_tab()
+        self.init_master5_tab()
         # self.init_charts_tab()
 
         
@@ -4208,6 +4210,11 @@ del "%~f0"
             self.after(0, lambda: self.scada_unsync_lbl.configure(text=str(len(self.scada_data["not_synced"]))))
             self.after(0, lambda: self.scada_new_lbl.configure(text=str(len(self.scada_data["new"]))))
             self.after(0, self.refresh_notebook_table)
+            try:
+                self._reconcile_m5_with_downloads()
+                self.after(0, self.refresh_master5_tab)
+            except Exception as _m5_e:
+                print(f"Master5 auto-reconcile err: {_m5_e}")
             
             timestamp = datetime.now().strftime("%b %d - %I:%M %p")
             history_line = f"[+] Mapped: {timestamp} | Sync: {len(synced):03d} | Unsync: {len(not_synced):03d}"
@@ -4889,6 +4896,11 @@ del "%~f0"
 
         timestamp = datetime.now().strftime("%b %d - %I:%M %p")
         self.safe_history_update(f"[+] JJM Pulled: {timestamp} | Live: {jjm_live} | Total: {jjm_total}")
+        try:
+            self._reconcile_m5_with_downloads()
+            self.after(0, self.refresh_master5_tab)
+        except Exception as _m5_e:
+            print(f"Master5 JJM auto-reconcile err: {_m5_e}")
         
         # Update export JSON
         try:
@@ -5128,6 +5140,525 @@ del "%~f0"
         self.load_local_operators()
         self.switch_phonebook_mode("jjm")
         self._sync_custom_schemes_cloud()
+
+    # =========================================================================
+    # 🗂️ CENTRAL 5-SHEET MASTER WORKBOOK MODULE (REAL-TIME CLOUD + EXCEL)
+    # =========================================================================
+    def _get_m5_cache_file(self):
+        return os.path.join(_BASE_DIR, "master_sheet_state.json")
+
+    def _load_m5_state(self):
+        p = self._get_m5_cache_file()
+        if os.path.exists(p):
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception:
+                pass
+        for bp in (
+            os.path.join(_PATCH_DIR, "master_sheet_base.json"),
+            os.path.join(_BASE_DIR, "master_sheet_base.json"),
+            os.path.join(getattr(sys, "_MEIPASS", ""), "master_sheet_base.json"),
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "master_sheet_base.json"),
+        ):
+            if bp and os.path.exists(bp):
+                try:
+                    with open(bp, "r", encoding="utf-8") as f:
+                        return json.load(f)
+                except Exception:
+                    pass
+        return {
+            "matching_rows": [], "not_live_remarks": {}, "lcs_pending_remarks": {},
+            "removed_from_jjm": [], "om_rows": [], "rows_779": [], "sim_mail_rows": [],
+            "last_jjm_total": [], "last_scada_total": []
+        }
+
+    def _save_m5_state(self, ms, sync_cloud=True):
+        try:
+            with open(self._get_m5_cache_file(), "w", encoding="utf-8") as f:
+                json.dump(ms, f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
+        if sync_cloud:
+            self._sync_m5_cloud(push_state=ms)
+
+    def _sync_m5_cloud(self, push_state=None, refresh_ui=False):
+        def _worker():
+            try:
+                hwid = self._get_hwid() if hasattr(self, "_get_hwid") else ""
+                if push_state is not None:
+                    r = requests.post("http://devash.in/api/master_sheet/sync", json={"hwid": hwid, "state": push_state}, timeout=10)
+                else:
+                    r = requests.get("http://devash.in/api/master_sheet", timeout=10)
+                if r.status_code == 200:
+                    cloud_ms = r.json().get("state")
+                    if isinstance(cloud_ms, dict):
+                        with open(self._get_m5_cache_file(), "w", encoding="utf-8") as f:
+                            json.dump(cloud_ms, f, indent=2, ensure_ascii=False)
+                        self.m5_state = cloud_ms
+                        if refresh_ui and hasattr(self, "m5_tree"):
+                            self.after(0, self.refresh_master5_tab)
+            except Exception:
+                pass
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _reconcile_m5_with_downloads(self):
+        """Merge newly downloaded SCADA & JJM Portal data into Central 5-Sheet Master."""
+        ms = self._load_m5_state()
+        jjm_raw = [x for x in getattr(self, "jjm_list_data", {}).get("total", []) if x and not str(x).lower().startswith(("detailed per-scheme", "jjm portal", "no data"))]
+        scada_raw = [x for x in getattr(self, "scada_data", {}).get("total", []) if x and not str(x).lower().startswith(("detailed per-scheme", "jjm portal", "no data"))]
+        if not jjm_raw and not scada_raw:
+            return ms
+
+        specs_by_id = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("rows_779", []) if r.get("scheme_id")}
+        gp_ids = getattr(self, "jjm_gp_ids", {})
+        by_scada_id = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("matching_rows", []) if r.get("scheme_id")}
+        by_jjm_id = {str(r.get("jjm_id", "")).strip(): r for r in ms.get("matching_rows", []) if r.get("jjm_id")}
+        sim_by_id = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("sim_mail_rows", []) if r.get("scheme_id")}
+
+        # Helper to resolve ID from name via 779/matching
+        name_to_id = {}
+        for r in ms.get("matching_rows", []):
+            if r.get("scada_name") and r.get("scheme_id"):
+                name_to_id[" ".join(r["scada_name"].lower().split())] = r["scheme_id"]
+            if r.get("jjm_name") and r.get("jjm_id"):
+                name_to_id[" ".join(r["jjm_name"].lower().split())] = r["jjm_id"]
+
+        last_scada = []
+        for snm in scada_raw:
+            sid = str(gp_ids.get(snm, "")).strip() or name_to_id.get(" ".join(str(snm).lower().split()), "")
+            sp = specs_by_id.get(sid, {})
+            blk = sp.get("block", "")
+            last_scada.append({"scheme_id": sid, "name": snm, "block": blk})
+            if sid and sid not in by_scada_id:
+                new_mr = {"scheme_id": sid, "block": blk, "scada_name": snm, "jjm_id": "", "jjm_block": "", "jjm_name": "", "remarks": ""}
+                ms.setdefault("matching_rows", []).append(new_mr)
+                by_scada_id[sid] = new_mr
+                if sid not in sim_by_id:
+                    ms.setdefault("sim_mail_rows", []).append({
+                        "state": "Uttar Pradesh", "district": sp.get("district", "Sitapur"),
+                        "scheme_id": sid, "block": blk, "gp": sp.get("scheme_name", snm), "village": sp.get("scheme_name", snm),
+                        "sim_no": "", "modem": "", "imei": "", "ncc1": "9866701474", "ncc2": "9121261660",
+                        "inst_date": "", "motor": sp.get("motor", ""), "site_status": "FULLY AUTO MODE",
+                        "solar": sp.get("solar", ""), "pump_lpm": sp.get("pump_lpm", ""), "tank": sp.get("tank", ""),
+                        "op_name": "", "op_no": "", "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE",
+                        "doser": "YES", "add_info": "AT GOOD CONDITION", "mail_sent_date": ""
+                    })
+
+        last_jjm = []
+        jjm_portal_ids = set()
+        for jnm in jjm_raw:
+            jid = str(gp_ids.get(jnm, "")).strip() or name_to_id.get(" ".join(str(jnm).lower().split()), "")
+            sp = specs_by_id.get(jid, {})
+            jblk = sp.get("block", "")
+            last_jjm.append({"scheme_id": jid, "name": jnm, "block": jblk})
+            if jid:
+                jjm_portal_ids.add(jid)
+            if jid and jid in by_scada_id:
+                mr = by_scada_id[jid]
+                mr["jjm_id"] = jid
+                mr["jjm_block"] = jblk or mr.get("block", "")
+                mr["jjm_name"] = jnm  # Exact JJM Portal name!
+                by_jjm_id[jid] = mr
+            elif jid and jid not in by_jjm_id:
+                new_mr = {"scheme_id": "", "block": "", "scada_name": "", "jjm_id": jid, "jjm_block": jblk, "jjm_name": jnm, "remarks": "NOT IN LCS BUT SHOWING IN JJM"}
+                ms.setdefault("matching_rows", []).append(new_mr)
+                by_jjm_id[jid] = new_mr
+
+        if jjm_portal_ids:
+            ms["last_jjm_total"] = last_jjm
+            prev_rem = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("removed_from_jjm", []) if r.get("scheme_id")}
+            new_rem = []
+            for mr in ms.get("matching_rows", []):
+                jid = str(mr.get("jjm_id", "")).strip()
+                jnm = str(mr.get("jjm_name", "")).strip()
+                if jid and jnm and jid not in jjm_portal_ids:
+                    new_rem.append({"scheme_id": jid, "gp_name": jnm, "block": mr.get("jjm_block") or mr.get("block") or "", "remarks": prev_rem.get(jid, {}).get("remarks", "")})
+            ms["removed_from_jjm"] = new_rem
+            rem_ids = {str(r.get("scheme_id", "")).strip() for r in new_rem}
+            for om in ms.get("om_rows", []):
+                oid = str(om.get("scheme_id", "")).strip()
+                om["status"] = "Yes" if oid in jjm_portal_ids else ("Server Issue" if oid in rem_ids else "No")
+        if last_scada:
+            ms["last_scada_total"] = last_scada
+        self._save_m5_state(ms, sync_cloud=True)
+        return ms
+
+    def init_master5_tab(self):
+        import tkinter.ttk as ttk
+        self.m5_state = self._load_m5_state()
+        self.m5_sheet_var = tk.StringVar(value="1. SCADA & JJM Matching")
+        self._m5_editor = None
+
+        top = ctk.CTkFrame(self.tab_master5, fg_color="transparent")
+        top.pack(fill="x", padx=10, pady=(8, 4))
+        self.m5_seg = ctk.CTkSegmentedButton(
+            top,
+            values=[
+                "1. SCADA & JJM Matching",
+                "2. Target Work List",
+                "3. O&M Status",
+                "4. 779 Directory",
+                "5. SIM Sent Mail Data",
+            ],
+            variable=self.m5_sheet_var,
+            selected_color=CLR_CYAN,
+            selected_hover_color="#0284c7",
+            command=lambda _v: self.refresh_master5_tab(),
+        )
+        self.m5_seg.pack(side="left", fill="x", expand=True, padx=(0, 8))
+
+        ctk.CTkButton(top, text="🔄 Sync Cloud", width=100, height=30, fg_color="#1e293b", hover_color="#0284c7", font=("Segoe UI", 10, "bold"), command=lambda: (self._reconcile_m5_with_downloads(), self._sync_m5_cloud(refresh_ui=True), self.refresh_master5_tab())).pack(side="left", padx=(0, 6))
+        ctk.CTkButton(top, text="📥 Export Excel (.xlsx)", width=150, height=30, fg_color="#059669", hover_color="#047857", font=("Segoe UI", 10, "bold"), command=self._export_m5_excel).pack(side="left")
+
+        sub = ctk.CTkFrame(self.tab_master5, fg_color="transparent")
+        sub.pack(fill="x", padx=10, pady=(0, 6))
+        self.m5_search_var = tk.StringVar()
+        self.m5_search_var.trace_add("write", lambda *_: self.refresh_master5_tab())
+        ctk.CTkEntry(sub, textvariable=self.m5_search_var, placeholder_text="🔍 Search Scheme ID, Block, GP, SIM...", height=28, width=280, fg_color="#1e293b", text_color="#f1f5f9", border_color=CLR_BORDER).pack(side="left", padx=(0, 8))
+        self.m5_info_lbl = ctk.CTkLabel(sub, text="Blue: LCS Not in JJM | Yellow: Sent Not Live | Red: Not in LCS", font=("Segoe UI", 10, "bold"), text_color=CLR_CYAN)
+        self.m5_info_lbl.pack(side="left")
+
+        self.m5_btns = ctk.CTkFrame(sub, fg_color="transparent")
+        self.m5_btns.pack(side="right")
+        self.m5_set_mail_btn = ctk.CTkButton(self.m5_btns, text="📅 Set Mail Sent Date (Col Z)", height=26, width=185, fg_color="#eab308", text_color="#0f172a", font=("Segoe UI", 10, "bold"), command=self._m5_set_mail_sent_date)
+        self.m5_import_om_btn = ctk.CTkButton(self.m5_btns, text="📥 Import O&M (.xlsx)", height=26, width=135, fg_color="#d97706", font=("Segoe UI", 10, "bold"), command=self._m5_import_om_excel)
+
+        box = ctk.CTkFrame(self.tab_master5, fg_color=CLR_LOG_BG, corner_radius=6, border_width=1, border_color=CLR_BORDER)
+        box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        box.rowconfigure(0, weight=1)
+        box.columnconfigure(0, weight=1)
+
+        self.m5_tree = ttk.Treeview(box, columns=("sr_no",), show="headings", style="Nexus.Treeview")
+        self.m5_tree.tag_configure("blue_lcs", background="#0284c7", foreground="#ffffff")
+        self.m5_tree.tag_configure("yellow_notlive", background="#ca8a04", foreground="#ffffff")
+        self.m5_tree.tag_configure("red_notlcs", background="#dc2626", foreground="#ffffff")
+
+        v_sb = ctk.CTkScrollbar(box, orientation="vertical", command=self.m5_tree.yview)
+        h_sb = ctk.CTkScrollbar(box, orientation="horizontal", command=self.m5_tree.xview)
+        self.m5_tree.configure(yscrollcommand=v_sb.set, xscrollcommand=h_sb.set)
+        self.m5_tree.grid(row=0, column=0, sticky="nsew", padx=(2, 0), pady=(2, 0))
+        v_sb.grid(row=0, column=1, sticky="ns", pady=(2, 0))
+        h_sb.grid(row=1, column=0, sticky="ew", padx=(2, 0), pady=(0, 2))
+
+        self.m5_ctrl = _ExcelTreeController(self.m5_tree, self, {"sr_no": "Sr No"}, sr_no_col="sr_no")
+        self.m5_tree.bind("<Double-1>", self._on_m5_double_click)
+        self.refresh_master5_tab()
+        self._sync_m5_cloud(refresh_ui=True)
+
+    def _on_m5_double_click(self, event):
+        if self.m5_tree.identify_region(event.x, event.y) != "cell":
+            return
+        col_id = self.m5_tree.identify_column(event.x)
+        row_id = self.m5_tree.identify_row(event.y)
+        if not row_id or not col_id:
+            return
+        c_idx = int(col_id.replace("#", "")) - 1
+        cols = list(self.m5_tree["columns"])
+        if c_idx <= 0 or c_idx >= len(cols):
+            return
+        col_name = cols[c_idx]
+        bbox = self.m5_tree.bbox(row_id, col_id)
+        if not bbox:
+            return
+        if self._m5_editor and self._m5_editor.winfo_exists():
+            self._m5_editor.destroy()
+        vals = list(self.m5_tree.item(row_id, "values"))
+        old_v = str(vals[c_idx]) if c_idx < len(vals) else ""
+        x, y, w, h = bbox
+        ent = tk.Entry(self.m5_tree, font=("Segoe UI", 10), bg="#0f172a", fg="#38bdf8", insertbackground="#38bdf8", relief="solid", bd=1)
+        ent.place(x=x, y=y, width=max(w, 65), height=h)
+        ent.insert(0, old_v)
+        ent.select_range(0, tk.END)
+        ent.focus_set()
+        self._m5_editor = ent
+
+        def commit(_e=None):
+            if not ent.winfo_exists():
+                return
+            nv = ent.get().strip()
+            ent.destroy()
+            self._m5_editor = None
+            if nv == old_v:
+                return
+            vals[c_idx] = nv
+            self.m5_tree.item(row_id, values=vals)
+            ms = self._load_m5_state()
+            sh = self.m5_sheet_var.get()
+            if sh == "1. SCADA & JJM Matching":
+                sid = str(vals[1]).strip() or str(vals[4]).strip()
+                for mr in ms.get("matching_rows", []):
+                    if (str(mr.get("scheme_id", "")).strip() or str(mr.get("jjm_id", "")).strip()) == sid:
+                        mr[col_name] = nv
+                        break
+            elif sh == "2. Target Work List":
+                cat, sid = str(vals[1]).strip(), str(vals[2]).strip()
+                if "Not Live" in cat:
+                    ms.setdefault("not_live_remarks", {})[sid] = nv
+                elif "Not Given" in cat:
+                    ms.setdefault("lcs_pending_remarks", {})[sid] = nv
+                else:
+                    for rr in ms.get("removed_from_jjm", []):
+                        if str(rr.get("scheme_id", "")).strip() == sid:
+                            rr["remarks"] = nv
+                            break
+            elif sh == "3. O&M Status":
+                sid = str(vals[1]).strip()
+                for om in ms.get("om_rows", []):
+                    if str(om.get("scheme_id", "")).strip() == sid:
+                        om[col_name] = nv
+                        break
+            elif sh == "5. SIM Sent Mail Data":
+                sid = str(vals[3]).strip()
+                for sr in ms.get("sim_mail_rows", []):
+                    if str(sr.get("scheme_id", "")).strip() == sid:
+                        sr[col_name] = nv
+                        break
+            self._save_m5_state(ms, sync_cloud=True)
+            self.refresh_master5_tab()
+
+        ent.bind("<Return>", commit)
+        ent.bind("<FocusOut>", commit)
+        ent.bind("<Escape>", lambda _e: (ent.destroy(), setattr(self, "_m5_editor", None)))
+
+    def _m5_set_mail_sent_date(self):
+        sel = self.m5_tree.selection()
+        if not sel:
+            messagebox.showinfo("Select Rows", "Select one or more rows in '5. SIM Sent Mail Data' first.")
+            return
+        dlg = ctk.CTkToplevel(self)
+        dlg.title("Set Mail Sent Date (Col Z)")
+        dlg.geometry("340x150")
+        dlg.configure(fg_color="#0f172a")
+        self._bring_popup_to_front(dlg)
+        ctk.CTkLabel(dlg, text="Enter Mail Sent Date (e.g. 21-Dec-2026):", font=("Segoe UI", 11, "bold"), text_color=CLR_CYAN).pack(pady=(14, 6))
+        ent = ctk.CTkEntry(dlg, height=30)
+        ent.insert(0, datetime.now().strftime("%d-%b-%Y"))
+        ent.pack(fill="x", padx=22, pady=(0, 10))
+        ent.focus_set()
+
+        def apply_dt():
+            dt_s = ent.get().strip()
+            ms = self._load_m5_state()
+            sel_ids = {str(self.m5_tree.item(it, "values")[3]).strip() for it in sel}
+            for sr in ms.get("sim_mail_rows", []):
+                if str(sr.get("scheme_id", "")).strip() in sel_ids:
+                    sr["mail_sent_date"] = dt_s
+            self._save_m5_state(ms, sync_cloud=True)
+            dlg.destroy()
+            self.refresh_master5_tab()
+
+        ctk.CTkButton(dlg, text="✅ Apply & Move Blue → Yellow", height=32, fg_color=CLR_CYAN, text_color="#0f172a", font=("Segoe UI", 10, "bold"), command=apply_dt).pack(fill="x", padx=22)
+
+    def _m5_import_om_excel(self):
+        import openpyxl
+        fp = filedialog.askopenfilename(title="Import O&M Excel", filetypes=[("Excel Files", "*.xlsx *.xls")])
+        if not fp:
+            return
+        wb = openpyxl.load_workbook(fp, data_only=True)
+        ws = wb.active
+        new_om = []
+        for r in range(2, ws.max_row + 1):
+            sid = ws.cell(r, 2).value
+            blk = ws.cell(r, 3).value
+            nm = ws.cell(r, 4).value
+            st = ws.cell(r, 5).value or "No"
+            if sid or nm:
+                try: sid_s = str(int(float(str(sid).strip())))
+                except Exception: sid_s = str(sid or "").strip()
+                new_om.append({"scheme_id": sid_s, "block": str(blk or "").strip(), "scheme": str(nm or "").strip(), "status": str(st).strip()})
+        ms = self._load_m5_state()
+        ms["om_rows"] = new_om
+        self._save_m5_state(ms, sync_cloud=True)
+        self.refresh_master5_tab()
+
+    def refresh_master5_tab(self):
+        ms = self._load_m5_state()
+        sh = self.m5_sheet_var.get()
+        q = self.m5_search_var.get().strip().lower() if hasattr(self, "m5_search_var") else ""
+        sc = getattr(self, "_ui_scale", 1.0)
+        for b in (self.m5_set_mail_btn, self.m5_import_om_btn):
+            b.pack_forget()
+        sent_ids = {str(r.get("scheme_id", "")).strip() for r in ms.get("sim_mail_rows", []) if str(r.get("mail_sent_date", "")).strip()}
+
+        if sh == "1. SCADA & JJM Matching":
+            cols = ("sr_no", "scheme_id", "block", "scada_name", "jjm_id", "jjm_block", "jjm_name", "remarks")
+            self.m5_tree.configure(columns=cols)
+            for cid, w in (("sr_no", 45), ("scheme_id", 90), ("block", 105), ("scada_name", 210), ("jjm_id", 90), ("jjm_block", 105), ("jjm_name", 230), ("remarks", 190)):
+                self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "jjm_id") else "w")
+            self.m5_ctrl.update_columns({"sr_no": "Sr No", "scheme_id": "Scheme Id", "block": "Block", "scada_name": "TOTAL SCADA SCHEMS", "jjm_id": "JJM Id", "jjm_block": "JJM Block", "jjm_name": "TOTAL INTEGRATED JJM SCHEMES", "remarks": "REMARKS"})
+            rows = []
+            for mr in ms.get("matching_rows", []):
+                rt = (len(rows) + 1, mr.get("scheme_id", ""), mr.get("block", ""), mr.get("scada_name", ""), mr.get("jjm_id", ""), mr.get("jjm_block", ""), mr.get("jjm_name", ""), mr.get("remarks", ""))
+                if not q or any(q in str(x).lower() for x in rt):
+                    rows.append(rt)
+            self.m5_ctrl.set_rows(rows)
+            for iid in self.m5_tree.get_children(""):
+                v = self.m5_tree.item(iid, "values")
+                sid, snm, jnm = str(v[1]).strip(), str(v[3]).strip(), str(v[6]).strip()
+                if snm and not jnm:
+                    self.m5_tree.item(iid, tags=("yellow_notlive" if sid in sent_ids else "blue_lcs",))
+                elif jnm and not snm:
+                    self.m5_tree.item(iid, tags=("red_notlcs",))
+            self.m5_info_lbl.configure(text=f"Matching: {len(rows)} rows  •  Blue=LCS Not in JJM | Yellow=Sent Not Live | Red=Not in LCS")
+
+        elif sh == "2. Target Work List":
+            cols = ("sr_no", "category", "scheme_id", "block", "gp_name", "remarks")
+            self.m5_tree.configure(columns=cols)
+            for cid, w in (("sr_no", 45), ("category", 220), ("scheme_id", 95), ("block", 115), ("gp_name", 260), ("remarks", 220)):
+                self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id") else "w")
+            self.m5_ctrl.update_columns({"sr_no": "Sr No", "category": "Target Category", "scheme_id": "Scheme ID", "block": "Block", "gp_name": "GP / Scheme Name", "remarks": "Remark"})
+            rows = []
+            nl_rem, lcs_rem = ms.get("not_live_remarks", {}), ms.get("lcs_pending_remarks", {})
+            for mr in ms.get("matching_rows", []):
+                sid, snm, jnm = str(mr.get("scheme_id", "")).strip(), str(mr.get("scada_name", "")).strip(), str(mr.get("jjm_name", "")).strip()
+                if snm and not jnm:
+                    cat = "Integration Done (Not Live)" if sid in sent_ids else "In LCS (Not Given)"
+                    rem = nl_rem.get(sid, "") if sid in sent_ids else lcs_rem.get(sid, "")
+                    rt = (len(rows) + 1, cat, sid, mr.get("block", ""), snm, rem)
+                    if not q or any(q in str(x).lower() for x in rt):
+                        rows.append(rt)
+            for rr in ms.get("removed_from_jjm", []):
+                rt = (len(rows) + 1, "Removed from JJM", rr.get("scheme_id", ""), rr.get("block", ""), rr.get("gp_name", ""), rr.get("remarks", ""))
+                if not q or any(q in str(x).lower() for x in rt):
+                    rows.append(rt)
+            self.m5_ctrl.set_rows(rows)
+            for iid in self.m5_tree.get_children(""):
+                v = self.m5_tree.item(iid, "values")
+                if "Not Live" in v[1]: self.m5_tree.item(iid, tags=("yellow_notlive",))
+                elif "Not Given" in v[1]: self.m5_tree.item(iid, tags=("blue_lcs",))
+                else: self.m5_tree.item(iid, tags=("red_notlcs",))
+            self.m5_info_lbl.configure(text=f"Target Work List: {len(rows)} items (Double-click Remark to edit)")
+
+        elif sh == "3. O&M Status":
+            self.m5_import_om_btn.pack(side="left", padx=4)
+            cols = ("sr_no", "scheme_id", "block", "scheme", "status")
+            self.m5_tree.configure(columns=cols)
+            for cid, w in (("sr_no", 50), ("scheme_id", 105), ("block", 130), ("scheme", 320), ("status", 140)):
+                self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "status") else "w")
+            self.m5_ctrl.update_columns({"sr_no": "S.NO", "scheme_id": "Scheme ID", "block": "Block", "scheme": "Scheme", "status": "Integration Status"})
+            rows = []
+            for om in ms.get("om_rows", []):
+                rt = (len(rows) + 1, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No"))
+                if not q or any(q in str(x).lower() for x in rt):
+                    rows.append(rt)
+            self.m5_ctrl.set_rows(rows)
+            self.m5_info_lbl.configure(text=f"O&M Integration Status: {len(rows)} schemes (Auto: Yes / Server Issue / No)")
+
+        elif sh == "4. 779 Directory":
+            cols = ("sr_no", "scheme_id", "block", "scheme_name", "phase", "motor", "solar", "tank", "pump_lpm")
+            self.m5_tree.configure(columns=cols)
+            for cid, w in (("sr_no", 45), ("scheme_id", 95), ("block", 115), ("scheme_name", 260), ("phase", 75), ("motor", 75), ("solar", 75), ("tank", 75), ("pump_lpm", 85)):
+                self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid != "scheme_name" else "w")
+            self.m5_ctrl.update_columns({"sr_no": "S.No", "scheme_id": "Scheme ID", "block": "Block", "scheme_name": "Scheme Name", "phase": "Phase", "motor": "Pump", "solar": "Solar (KW)", "tank": "OHSR (KL)", "pump_lpm": "LPM"})
+            rows = []
+            for r7 in ms.get("rows_779", []):
+                rt = (len(rows) + 1, r7.get("scheme_id", ""), r7.get("block", ""), r7.get("scheme_name", ""), r7.get("phase", ""), r7.get("motor", ""), r7.get("solar", ""), r7.get("tank", ""), r7.get("pump_lpm", ""))
+                if not q or any(q in str(x).lower() for x in rt):
+                    rows.append(rt)
+            self.m5_ctrl.set_rows(rows)
+            self.m5_info_lbl.configure(text=f"779 Reference Directory: {len(rows)} schemes")
+
+        else:  # 5. SIM Sent Mail Data
+            self.m5_set_mail_btn.pack(side="left", padx=4)
+            sim_cols = [
+                ("sr_no", "Sr", 45), ("state", "State", 95), ("district", "District", 75),
+                ("scheme_id", "Scheme Id", 90), ("block", "Block", 100), ("gp", "Gram Panchayat", 170),
+                ("village", "Village", 145), ("sim_no", "SIM NUMBER", 155), ("modem", "MOBILE (Modem)", 115),
+                ("imei", "IMEI NO", 135), ("ncc1", "NCC 1", 100), ("ncc2", "NCC 2", 100),
+                ("inst_date", "Install Date", 95), ("motor", "Motor", 70), ("site_status", "Site Status", 115),
+                ("solar", "Solar", 70), ("pump_lpm", "LPM", 70), ("tank", "Tank", 70),
+                ("op_name", "Operator", 125), ("op_no", "Op Phone", 105), ("flow_pos", "Flowmeter", 95),
+                ("chl_pos", "Chlorine", 95), ("press_pos", "Pressure", 105), ("doser", "Doser", 65),
+                ("add_info", "Add. Info", 120), ("mail_sent_date", "Mail Sent Date (Col Z)", 135),
+            ]
+            self.m5_tree.configure(columns=[c[0] for c in sim_cols])
+            for cid, _lbl, w in sim_cols:
+                self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "inst_date", "mail_sent_date") else "w")
+            self.m5_ctrl.update_columns({c[0]: c[1] for c in sim_cols})
+            rows = []
+            for sr in ms.get("sim_mail_rows", []):
+                rt = (
+                    len(rows) + 1, sr.get("state", ""), sr.get("district", ""), sr.get("scheme_id", ""),
+                    sr.get("block", ""), sr.get("gp", ""), sr.get("village", ""), sr.get("sim_no", ""),
+                    sr.get("modem", ""), sr.get("imei", ""), sr.get("ncc1", ""), sr.get("ncc2", ""),
+                    sr.get("inst_date", ""), sr.get("motor", ""), sr.get("site_status", ""), sr.get("solar", ""),
+                    sr.get("pump_lpm", ""), sr.get("tank", ""), sr.get("op_name", ""), sr.get("op_no", ""),
+                    sr.get("flow_pos", ""), sr.get("chl_pos", ""), sr.get("press_pos", ""), sr.get("doser", ""),
+                    sr.get("add_info", ""), sr.get("mail_sent_date", "")
+                )
+                if not q or any(q in str(x).lower() for x in rt):
+                    rows.append(rt)
+            self.m5_ctrl.set_rows(rows)
+            self.m5_info_lbl.configure(text=f"INTEGRATION SENT MAIL DATA: {len(rows)} rows (Double-click cell to edit; set Col Z Date to move Blue → Yellow)")
+
+    def _export_m5_excel(self):
+        import openpyxl
+        from openpyxl.styles import Font, PatternFill, Border, Side
+        fp = filedialog.asksaveasfilename(title="Export 5-Sheet Master Excel", defaultextension=".xlsx", filetypes=[("Excel Files", "*.xlsx")], initialfile=f"Master_Sheet_Sitapur_{datetime.now().strftime('%d-%m-%Y')}.xlsx")
+        if not fp:
+            return
+        ms = self._load_m5_state()
+        wb = openpyxl.Workbook()
+        thin = Side(style="thin", color="CBD5E1")
+        bdr = Border(left=thin, right=thin, top=thin, bottom=thin)
+        hdr_fill = PatternFill("solid", fgColor="0F172A")
+        hdr_font = Font(bold=True, color="FFFFFF")
+        blue_fill = PatternFill("solid", fgColor="00B0F0")
+        yellow_fill = PatternFill("solid", fgColor="FFFF00")
+        red_fill = PatternFill("solid", fgColor="FF0000")
+        sent_ids = {str(r.get("scheme_id", "")).strip() for r in ms.get("sim_mail_rows", []) if str(r.get("mail_sent_date", "")).strip()}
+
+        ws1 = wb.active
+        ws1.title = "scada and jjm matching schems "
+        ws1.append(["Sr No", "Scheme Id", "Block Name", "TOTAL SCADA SCHEMS", "Scheme id", "Block Name", "TOTAL INTEGRATED JJM SCHEMES", "REMARKS"])
+        for c in ws1[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        for idx, mr in enumerate(ms.get("matching_rows", []), 1):
+            sid, snm, jnm = str(mr.get("scheme_id", "")).strip(), str(mr.get("scada_name", "")).strip(), str(mr.get("jjm_name", "")).strip()
+            ws1.append([idx, sid, mr.get("block", ""), snm, mr.get("jjm_id", ""), mr.get("jjm_block", ""), jnm, mr.get("remarks", "")])
+            if snm and not jnm: ws1.cell(idx + 1, 4).fill = yellow_fill if sid in sent_ids else blue_fill
+            if jnm and not snm:
+                for ci in (5, 7, 8): ws1.cell(idx + 1, ci).fill = red_fill
+
+        ws2 = wb.create_sheet("TARGET WORK LIST (2)")
+        ws2.append(["Category", "Sr No", "Scheme ID", "Block", "GP / Scheme Name", "Remark"])
+        for c in ws2[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        nl_rem, lcs_rem = ms.get("not_live_remarks", {}), ms.get("lcs_pending_remarks", {})
+        nl_i = lcs_i = 0
+        for mr in ms.get("matching_rows", []):
+            sid, snm, jnm = str(mr.get("scheme_id", "")).strip(), str(mr.get("scada_name", "")).strip(), str(mr.get("jjm_name", "")).strip()
+            if snm and not jnm:
+                if sid in sent_ids:
+                    nl_i += 1
+                    ws2.append(["INTEGRATION COMPLETED (NOT LIVE)", nl_i, sid, mr.get("block", ""), snm, nl_rem.get(sid, "")])
+                    ws2.cell(ws2.max_row, 1).fill = yellow_fill
+                else:
+                    lcs_i += 1
+                    ws2.append(["IN LCS (NOT GIVEN FOR INTEGRATION)", lcs_i, sid, mr.get("block", ""), snm, lcs_rem.get(sid, "")])
+                    ws2.cell(ws2.max_row, 1).fill = blue_fill
+        for ri, rr in enumerate(ms.get("removed_from_jjm", []), 1):
+            ws2.append(["REMOVED FROM JJM", ri, rr.get("scheme_id", ""), rr.get("block", ""), rr.get("gp_name", ""), rr.get("remarks", "")])
+
+        ws3 = wb.create_sheet("O&M SCHEMES INTEGRATION STATUS")
+        ws3.append(["S. NO.", "Scheme ID", "Block", "Scheme", "Integration Status"])
+        for c in ws3[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        for idx, om in enumerate(ms.get("om_rows", []), 1):
+            ws3.append([idx, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No")])
+
+        ws4 = wb.create_sheet("779")
+        ws4.append(["S.No.", "Agency", "District", "Scheme ID", "Block Name", "Phase2/Phase3", "Scheme Name", "Pump", "Solar / Power Capacity (KW)", "OHSR Capacity (KL)", "Pumping Plant (LPM)", "OHSR Staging (M)"])
+        for c in ws4[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+        for idx, r7 in enumerate(ms.get("rows_779", []), 1):
+            ws4.append([idx, r7.get("agency", ""), r7.get("district", ""), r7.get("scheme_id", ""), r7.get("block", ""), r7.get("phase", ""), r7.get("scheme_name", ""), r7.get("motor", ""), r7.get("solar", ""), r7.get("tank", ""), r7.get("pump_lpm", ""), r7.get("staging", "")])
+
+        ws5 = wb.create_sheet("INTEGRATION SENT MAIL DATA")
+        ws5.append(["Sr.No", "State", "District", "Scheme Id", "Block", "Gram Panchayat", "Village", "SIM NUMBER", "MOBILE (Modem)", "IMEI NO ", "Client Mobile 1 (NCC)", "Client Mobile 2 (NCC)", "Installation Date", "Motor Capacity", "Site Status", "Solar Plant Capacity", "Pump Lpm", "Tank Capacity", "Operator Name", "Operator No", "Flowmeter Position", "Chlorine Position", "Pressure Position", "E dose Doser", "Additional Info", "Mail Sent Date"])
+        for c in ws5[1]: c.fill, c.font, c.border = yellow_fill, Font(bold=True), bdr
+        for idx, sr in enumerate(ms.get("sim_mail_rows", []), 1):
+            ws5.append([idx, sr.get("state", ""), sr.get("district", ""), sr.get("scheme_id", ""), sr.get("block", ""), sr.get("gp", ""), sr.get("village", ""), sr.get("sim_no", ""), sr.get("modem", ""), sr.get("imei", ""), sr.get("ncc1", ""), sr.get("ncc2", ""), sr.get("inst_date", ""), sr.get("motor", ""), sr.get("site_status", ""), sr.get("solar", ""), sr.get("pump_lpm", ""), sr.get("tank", ""), sr.get("op_name", ""), sr.get("op_no", ""), sr.get("flow_pos", ""), sr.get("chl_pos", ""), sr.get("press_pos", ""), sr.get("doser", ""), sr.get("add_info", ""), sr.get("mail_sent_date", "")])
+
+        wb.save(fp)
+        messagebox.showinfo("Exported", f"5-Sheet Master Workbook saved to:\n{fp}")
 
     def switch_phonebook_mode(self, mode):
         self.op_mode = "jjm"

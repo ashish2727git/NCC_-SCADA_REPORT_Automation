@@ -141,6 +141,9 @@
     <button class="nav-item" onclick="showSection('schemes',this); loadCustomSchemes()">
       <span class="icon">🗺️</span> Master Schemes
     </button>
+    <button class="nav-item" onclick="showSection('master5',this); loadAdminMaster5()">
+      <span class="icon">📊</span> 5-Sheet Master
+    </button>
 
     <button class="nav-item" onclick="window.location.href='/logout'" style="color:var(--danger)">
       <span class="icon">🚪</span> Logout
@@ -548,6 +551,39 @@
             <tbody id="cs-table-body">
               <tr><td colspan="8" class="empty">Open Master Schemes or click Refresh to load...</td></tr>
             </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5-SHEET CENTRAL MASTER -->
+    <div id="sec-master5" class="section">
+      <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2>📊 Central 5-Sheet Master Workbook (Live &amp; Editable)</h2>
+          <p id="m5-meta" style="color:var(--muted);">Real-time synced across all clients &amp; admin.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="loadAdminMaster5()">🔄 Refresh</button>
+          <a href="/api/admin/master_sheet/export" class="btn btn-primary" style="background:#10b981;text-decoration:none;">📥 Download Excel (.xlsx)</a>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button class="btn btn-sm btn-primary" onclick="switchM5Sheet('matching')">1. SCADA &amp; JJM Matching</button>
+        <button class="btn btn-sm" style="background:var(--surface);border:1px solid var(--border);color:var(--text)" onclick="switchM5Sheet('target')">2. Target Work List</button>
+        <button class="btn btn-sm" style="background:var(--surface);border:1px solid var(--border);color:var(--text)" onclick="switchM5Sheet('om')">3. O&amp;M Status</button>
+        <button class="btn btn-sm" style="background:var(--surface);border:1px solid var(--border);color:var(--text)" onclick="switchM5Sheet('s779')">4. 779 Reference</button>
+        <button class="btn btn-sm" style="background:var(--surface);border:1px solid var(--border);color:var(--text)" onclick="switchM5Sheet('sim')">5. SIM Sent Mail Data</button>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+          <input type="text" id="m5-search" placeholder="🔍 Search Scheme ID, Block, GP, SIM, Status..." oninput="renderM5Table()" style="max-width:360px;margin-bottom:0;" />
+          <span id="m5-count" style="font-size:.82rem;color:var(--muted);"></span>
+        </div>
+        <div class="table-wrap" style="max-height:540px;overflow:auto;">
+          <table>
+            <thead id="m5-thead"></thead>
+            <tbody id="m5-tbody"><tr><td class="empty">Loading...</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1526,6 +1562,113 @@ async function deleteAdminCustomScheme(sid) {
       loadCustomSchemes();
     }
   } catch (e) {}
+}
+
+let _m5State = null;
+let _m5Sheet = 'matching';
+
+async function loadAdminMaster5() {
+  try {
+    const r = await fetch('/api/admin/master_sheet');
+    if (!r.ok) return;
+    const d = await r.json();
+    _m5State = d.state || {};
+    const ts = d.updated_at ? new Date(d.updated_at * 1000).toLocaleString() : 'Never';
+    document.getElementById('m5-meta').textContent = `Last synced: ${ts} (by ${d.updated_by || 'seed'})`;
+    renderM5Table();
+  } catch (e) { console.error(e); }
+}
+
+function switchM5Sheet(sh) {
+  _m5Sheet = sh;
+  renderM5Table();
+}
+
+async function saveM5Cell(sheet, idx, key, val) {
+  if (!_m5State) return;
+  if (sheet === 'matching') _m5State.matching_rows[idx][key] = val;
+  else if (sheet === 'om') _m5State.om_rows[idx][key] = val;
+  else if (sheet === 'sim') _m5State.sim_mail_rows[idx][key] = val;
+  else if (sheet === 'removed') _m5State.removed_from_jjm[idx][key] = val;
+  const r = await fetch('/api/admin/master_sheet/save', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ hwid: 'ADMIN', state: _m5State })
+  });
+  if (r.ok) {
+    const res = await r.json();
+    _m5State = res.state || _m5State;
+    showToast('Saved & synced to cloud!');
+    renderM5Table();
+  }
+}
+
+function renderM5Table() {
+  if (!_m5State) return;
+  const q = (document.getElementById('m5-search')?.value || '').trim().toLowerCase();
+  const thead = document.getElementById('m5-thead');
+  const tbody = document.getElementById('m5-tbody');
+  const sentIds = new Set((_m5State.sim_mail_rows || []).filter(r => (r.mail_sent_date || '').trim()).map(r => String(r.scheme_id || '').trim()));
+
+  if (_m5Sheet === 'matching') {
+    thead.innerHTML = '<tr><th>Sr</th><th>Scheme Id</th><th>Block</th><th>SCADA Scheme</th><th>JJM Id</th><th>JJM Name</th><th>Remarks (Editable)</th></tr>';
+    const rows = (_m5State.matching_rows || []).map((r, i) => ({...r, _i: i})).filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+    document.getElementById('m5-count').textContent = `${rows.length} rows (Blue = LCS Pending, Yellow = Not Live, Red = Not in LCS)`;
+    tbody.innerHTML = rows.map(r => {
+      let badge = '';
+      if (r.scada_name && !r.jjm_name) badge = sentIds.has(String(r.scheme_id)) ? 'background:rgba(234,179,8,.18);color:#facc15;' : 'background:rgba(14,165,233,.18);color:#38bdf8;';
+      else if (r.jjm_name && !r.scada_name) badge = 'background:rgba(239,68,68,.18);color:#f87171;';
+      return `<tr style="${badge}">
+        <td>${r._i + 1}</td><td class="mono">${r.scheme_id}</td><td>${r.block}</td><td>${r.scada_name}</td>
+        <td class="mono">${r.jjm_id}</td><td>${r.jjm_name}</td>
+        <td><input value="${(r.remarks||'').replace(/"/g,'&quot;')}" onchange="saveM5Cell('matching',${r._i},'remarks',this.value)" style="margin:0;padding:4px 6px;font-size:.78rem;" /></td>
+      </tr>`;
+    }).join('');
+  } else if (_m5Sheet === 'target') {
+    thead.innerHTML = '<tr><th>Bucket</th><th>Scheme ID</th><th>Block</th><th>GP / Scheme Name</th><th>Remark</th></tr>';
+    const out = [];
+    for (const r of (_m5State.matching_rows || [])) {
+      if (r.scada_name && !r.jjm_name) {
+        if (sentIds.has(String(r.scheme_id))) out.push(['<span class="badge" style="background:rgba(234,179,8,.25);color:#facc15">Integration Done (Not Live)</span>', r.scheme_id, r.block, r.scada_name, (_m5State.not_live_remarks||{})[r.scheme_id] || '']);
+        else out.push(['<span class="badge" style="background:rgba(14,165,233,.25);color:#38bdf8">In LCS (Not Given)</span>', r.scheme_id, r.block, r.scada_name, (_m5State.lcs_pending_remarks||{})[r.scheme_id] || '']);
+      }
+    }
+    for (const rr of (_m5State.removed_from_jjm || [])) {
+      out.push(['<span class="badge badge-revoked">Removed from JJM</span>', rr.scheme_id, rr.block, rr.gp_name, rr.remarks || '']);
+    }
+    const filt = q ? out.filter(x => x.join(' ').toLowerCase().includes(q)) : out;
+    document.getElementById('m5-count').textContent = `${filt.length} target items`;
+    tbody.innerHTML = filt.map(x => `<tr><td>${x[0]}</td><td class="mono">${x[1]}</td><td>${x[2]}</td><td>${x[3]}</td><td>${x[4]}</td></tr>`).join('');
+  } else if (_m5Sheet === 'om') {
+    thead.innerHTML = '<tr><th>Sr</th><th>Scheme ID</th><th>Block</th><th>Scheme</th><th>Integration Status</th></tr>';
+    const rows = (_m5State.om_rows || []).map((r, i) => ({...r, _i: i})).filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+    document.getElementById('m5-count').textContent = `${rows.length} O&M schemes`;
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td>${r._i+1}</td><td class="mono">${r.scheme_id}</td><td>${r.block}</td><td>${r.scheme}</td>
+      <td><select onchange="saveM5Cell('om',${r._i},'status',this.value)" style="margin:0;padding:4px 6px;font-size:.78rem;">
+        <option ${r.status==='Yes'?'selected':''}>Yes</option>
+        <option ${r.status==='Server Issue'?'selected':''}>Server Issue</option>
+        <option ${r.status==='No'?'selected':''}>No</option>
+      </select></td>
+    </tr>`).join('');
+  } else if (_m5Sheet === 's779') {
+    thead.innerHTML = '<tr><th>Sr</th><th>Scheme ID</th><th>Block</th><th>Scheme Name</th><th>Motor</th><th>Solar</th><th>Tank</th><th>LPM</th></tr>';
+    const rows = (_m5State.rows_779 || []).filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+    document.getElementById('m5-count').textContent = `${rows.length} of 779 schemes`;
+    tbody.innerHTML = rows.slice(0, 300).map((r, i) => `<tr><td>${i+1}</td><td class="mono">${r.scheme_id}</td><td>${r.block}</td><td>${r.scheme_name}</td><td>${r.motor}</td><td>${r.solar}</td><td>${r.tank}</td><td>${r.pump_lpm}</td></tr>`).join('');
+  } else {
+    thead.innerHTML = '<tr><th>Sr</th><th>Scheme ID</th><th>Block</th><th>GP</th><th>SIM NUMBER</th><th>Modem</th><th>IMEI</th><th>Operator</th><th>Mail Sent Date (Col Z)</th></tr>';
+    const rows = (_m5State.sim_mail_rows || []).map((r, i) => ({...r, _i: i})).filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+    document.getElementById('m5-count').textContent = `${rows.length} SIM Integration rows`;
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td>${r._i+1}</td><td class="mono">${r.scheme_id}</td><td>${r.block}</td><td>${r.gp}</td>
+      <td><input value="${(r.sim_no||'').replace(/"/g,'&quot;')}" onchange="saveM5Cell('sim',${r._i},'sim_no',this.value)" style="margin:0;padding:3px 5px;font-size:.76rem;width:145px;" /></td>
+      <td><input value="${(r.modem||'').replace(/"/g,'&quot;')}" onchange="saveM5Cell('sim',${r._i},'modem',this.value)" style="margin:0;padding:3px 5px;font-size:.76rem;width:105px;" /></td>
+      <td><input value="${(r.imei||'').replace(/"/g,'&quot;')}" onchange="saveM5Cell('sim',${r._i},'imei',this.value)" style="margin:0;padding:3px 5px;font-size:.76rem;width:125px;" /></td>
+      <td>${r.op_name||''} (${r.op_no||''})</td>
+      <td><input value="${(r.mail_sent_date||'').replace(/"/g,'&quot;')}" onchange="saveM5Cell('sim',${r._i},'mail_sent_date',this.value)" placeholder="e.g. 21-Dec-2026" style="margin:0;padding:3px 5px;font-size:.76rem;width:105px;" /></td>
+    </tr>`).join('');
+  }
 }
 
 window.onload = function() {

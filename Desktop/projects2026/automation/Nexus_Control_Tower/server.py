@@ -194,6 +194,14 @@ def init_db():
                     last_updated INTEGER DEFAULT 0,
                     hwid TEXT DEFAULT ''
                  )''')
+
+    # Single Central 5-Sheet Master Workbook state
+    c.execute('''CREATE TABLE IF NOT EXISTS central_master_sheet (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    sheet_json TEXT NOT NULL,
+                    updated_at INTEGER DEFAULT 0,
+                    updated_by TEXT DEFAULT ''
+                 )''')
     
     # SEED DEFAULT LICENSES IF EMPTY
     c.execute("SELECT COUNT(*) FROM licenses")
@@ -1072,6 +1080,338 @@ def admin_delete_custom_scheme(request: Request, data: dict):
         conn.close()
         threading.Thread(target=sync_db_to_s3, daemon=True).start()
     return {"status": "success"}
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# CENTRAL 5-SHEET MASTER WORKBOOK (REAL-TIME SYNC + ADMIN EDIT + XLSX EXPORT)
+# ═════════════════════════════════════════════════════════════════════════════
+MASTER_BASE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "master_sheet_base.json")
+
+
+def _load_seed_master_sheet() -> dict:
+    if os.path.exists(MASTER_BASE_FILE):
+        try:
+            with open(MASTER_BASE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {
+        "matching_rows": [],
+        "not_live_remarks": {},
+        "lcs_pending_remarks": {},
+        "removed_from_jjm": [],
+        "om_rows": [],
+        "rows_779": [],
+        "sim_mail_rows": [],
+        "last_jjm_total": [],
+        "last_scada_total": [],
+    }
+
+
+def _reconcile_central_master(ms: dict) -> dict:
+    """Apply live reconciliation rules across all 5 sheets."""
+    matching = ms.setdefault("matching_rows", [])
+    sim_rows = ms.setdefault("sim_mail_rows", [])
+    om_rows = ms.setdefault("om_rows", [])
+    specs_by_id = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("rows_779", []) if r.get("scheme_id")}
+
+    # Build sent IDs set (schemes in INTEGRATION SENT MAIL DATA that have Mail Sent Date in col Z)
+    sent_ids = set()
+    sim_by_id = {}
+    for sr in sim_rows:
+        sid = str(sr.get("scheme_id", "")).strip()
+        if sid:
+            sim_by_id[sid] = sr
+            if str(sr.get("mail_sent_date", "")).strip():
+                sent_ids.add(sid)
+
+    # Index matching rows
+    by_scada_id = {}
+    by_jjm_id = {}
+    for mr in matching:
+        sid = str(mr.get("scheme_id", "")).strip()
+        jid = str(mr.get("jjm_id", "")).strip()
+        if sid:
+            by_scada_id[sid] = mr
+        if jid:
+            by_jjm_id[jid] = mr
+
+    # Append newly added SCADA items
+    for sc in (ms.get("last_scada_total") or []):
+        sid = str(sc.get("scheme_id", "")).strip()
+        snm = str(sc.get("name", "")).strip()
+        blk = str(sc.get("block", "")).strip()
+        if not sid and not snm:
+            continue
+        if sid and sid not in by_scada_id:
+            sp = specs_by_id.get(sid, {})
+            blk = blk or sp.get("block", "")
+            new_mr = {"scheme_id": sid, "block": blk, "scada_name": snm, "jjm_id": "", "jjm_block": "", "jjm_name": "", "remarks": ""}
+            matching.append(new_mr)
+            by_scada_id[sid] = new_mr
+            if sid not in sim_by_id:
+                new_sr = {
+                    "state": "Uttar Pradesh", "district": sp.get("district", "Sitapur"),
+                    "scheme_id": sid, "block": blk, "gp": sp.get("scheme_name", snm), "village": sp.get("scheme_name", snm),
+                    "sim_no": "", "modem": "", "imei": "", "ncc1": "9866701474", "ncc2": "9121261660",
+                    "inst_date": "", "motor": sp.get("motor", ""), "site_status": "FULLY AUTO MODE",
+                    "solar": sp.get("solar", ""), "pump_lpm": sp.get("pump_lpm", ""), "tank": sp.get("tank", ""),
+                    "op_name": "", "op_no": "", "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE",
+                    "doser": "YES", "add_info": "AT GOOD CONDITION", "mail_sent_date": ""
+                }
+                sim_rows.append(new_sr)
+                sim_by_id[sid] = new_sr
+
+    # Pair / append newly added JJM portal items (keeping exact JJM Portal name & ID!)
+    jjm_portal_ids = set()
+    for jm in (ms.get("last_jjm_total") or []):
+        jid = str(jm.get("scheme_id", "")).strip()
+        jnm = str(jm.get("name", "")).strip()
+        jblk = str(jm.get("block", "")).strip()
+        if jid:
+            jjm_portal_ids.add(jid)
+        if jid and jid in by_scada_id:
+            mr = by_scada_id[jid]
+            mr["jjm_id"] = jid
+            mr["jjm_block"] = jblk or mr.get("block", "")
+            mr["jjm_name"] = jnm
+            by_jjm_id[jid] = mr
+        elif jid and jid not in by_jjm_id:
+            sp = specs_by_id.get(jid, {})
+            new_mr = {
+                "scheme_id": "", "block": "", "scada_name": "",
+                "jjm_id": jid, "jjm_block": jblk or sp.get("block", ""),
+                "jjm_name": jnm, "remarks": "NOT IN LCS BUT SHOWING IN JJM"
+            }
+            matching.append(new_mr)
+            by_jjm_id[jid] = new_mr
+
+    # Recompute Removed from JJM (only if we have a live JJM total snapshot)
+    if jjm_portal_ids:
+        existing_rem_map = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("removed_from_jjm", []) if r.get("scheme_id")}
+        new_removed = []
+        for mr in matching:
+            jid = str(mr.get("jjm_id", "")).strip()
+            jnm = str(mr.get("jjm_name", "")).strip()
+            if jid and jnm and jid not in jjm_portal_ids:
+                prev = existing_rem_map.get(jid, {})
+                new_removed.append({
+                    "scheme_id": jid,
+                    "gp_name": jnm,
+                    "block": mr.get("jjm_block") or mr.get("block") or "",
+                    "remarks": prev.get("remarks", "")
+                })
+        ms["removed_from_jjm"] = new_removed
+
+        removed_ids = {str(r.get("scheme_id", "")).strip() for r in new_removed if r.get("scheme_id")}
+        for om in om_rows:
+            oid = str(om.get("scheme_id", "")).strip()
+            if oid in jjm_portal_ids:
+                om["status"] = "Yes"
+            elif oid in removed_ids:
+                om["status"] = "Server Issue"
+            else:
+                om["status"] = "No"
+
+    return ms
+
+
+def _get_central_master_from_db() -> tuple[dict, int, str]:
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute("SELECT sheet_json, updated_at, updated_by FROM central_master_sheet WHERE id=1")
+    row = c.fetchone()
+    if not row:
+        seed = _reconcile_central_master(_load_seed_master_sheet())
+        now_ts = int(time.time())
+        c.execute(
+            "INSERT INTO central_master_sheet (id, sheet_json, updated_at, updated_by) VALUES (1, ?, ?, ?)",
+            (json.dumps(seed, ensure_ascii=False), now_ts, "seed")
+        )
+        conn.commit()
+        conn.close()
+        return seed, now_ts, "seed"
+    conn.close()
+    try:
+        return json.loads(row[0]), (row[1] or 0), (row[2] or "")
+    except Exception:
+        return _load_seed_master_sheet(), 0, ""
+
+
+def _save_central_master_to_db(ms: dict, updated_by: str = "client") -> int:
+    ms = _reconcile_central_master(ms)
+    now_ts = int(time.time())
+    conn = sqlite3.connect(DB_FILE)
+    c = conn.cursor()
+    c.execute(
+        """INSERT INTO central_master_sheet (id, sheet_json, updated_at, updated_by)
+           VALUES (1, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+               sheet_json=excluded.sheet_json,
+               updated_at=excluded.updated_at,
+               updated_by=excluded.updated_by""",
+        (json.dumps(ms, ensure_ascii=False), now_ts, updated_by)
+    )
+    conn.commit()
+    conn.close()
+    threading.Thread(target=sync_db_to_s3, daemon=True).start()
+    return now_ts
+
+
+class MasterSheetSyncPayload(BaseModel):
+    hwid: str = ""
+    state: dict = {}
+
+
+@app.get("/api/master_sheet")
+def get_central_master_sheet():
+    ms, ts, by = _get_central_master_from_db()
+    return {"status": "success", "state": ms, "updated_at": ts, "updated_by": by}
+
+
+@app.post("/api/master_sheet/sync")
+def sync_central_master_sheet(data: MasterSheetSyncPayload):
+    ms, _, _ = _get_central_master_from_db()
+    inc = data.state or {}
+    for k in ("matching_rows", "removed_from_jjm", "om_rows", "sim_mail_rows", "last_jjm_total", "last_scada_total"):
+        if isinstance(inc.get(k), list) and inc.get(k):
+            ms[k] = inc[k]
+    for dk in ("not_live_remarks", "lcs_pending_remarks"):
+        if isinstance(inc.get(dk), dict):
+            ms.setdefault(dk, {}).update(inc[dk])
+    ts = _save_central_master_to_db(ms, updated_by=data.hwid or "client")
+    return {"status": "success", "state": ms, "updated_at": ts}
+
+
+@app.get("/api/admin/master_sheet")
+def admin_get_central_master_sheet(request: Request):
+    if not check_admin_auth(request):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    ms, ts, by = _get_central_master_from_db()
+    return {"status": "success", "state": ms, "updated_at": ts, "updated_by": by}
+
+
+@app.post("/api/admin/master_sheet/save")
+def admin_save_central_master_sheet(request: Request, data: MasterSheetSyncPayload):
+    if not check_admin_auth(request):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    ms, _, _ = _get_central_master_from_db()
+    inc = data.state or {}
+    for k in ("matching_rows", "removed_from_jjm", "om_rows", "sim_mail_rows", "not_live_remarks", "lcs_pending_remarks"):
+        if k in inc:
+            ms[k] = inc[k]
+    ts = _save_central_master_to_db(ms, updated_by="ADMIN")
+    return {"status": "success", "state": ms, "updated_at": ts}
+
+
+@app.get("/api/admin/master_sheet/export")
+def admin_export_master_sheet_xlsx(request: Request):
+    if not check_admin_auth(request):
+        raise HTTPException(status_code=403, detail="Unauthorized")
+    import io
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from fastapi.responses import StreamingResponse
+
+    ms, _, _ = _get_central_master_from_db()
+    wb = openpyxl.Workbook()
+    thin = Side(style="thin", color="CBD5E1")
+    bdr = Border(left=thin, right=thin, top=thin, bottom=thin)
+    hdr_fill = PatternFill("solid", fgColor="0F172A")
+    hdr_font = Font(bold=True, color="FFFFFF")
+    blue_fill = PatternFill("solid", fgColor="00B0F0")
+    yellow_fill = PatternFill("solid", fgColor="FFFF00")
+    red_fill = PatternFill("solid", fgColor="FF0000")
+
+    sent_ids = {str(r.get("scheme_id", "")).strip() for r in ms.get("sim_mail_rows", []) if str(r.get("mail_sent_date", "")).strip()}
+
+    # Sheet 1: scada and jjm matching schems
+    ws1 = wb.active
+    ws1.title = "scada and jjm matching schems "
+    ws1.append(["Sr No", "Scheme Id", "Block Name", "TOTAL SCADA SCHEMS", "Scheme id", "Block Name", "TOTAL INTEGRATED JJM SCHEMES", "REMARKS"])
+    for c in ws1[1]:
+        c.fill, c.font, c.alignment, c.border = hdr_fill, hdr_font, Alignment(horizontal="center"), bdr
+    for idx, mr in enumerate(ms.get("matching_rows", []), 1):
+        sid = str(mr.get("scheme_id", "")).strip()
+        jnm = str(mr.get("jjm_name", "")).strip()
+        snm = str(mr.get("scada_name", "")).strip()
+        ws1.append([idx, sid, mr.get("block", ""), snm, mr.get("jjm_id", ""), mr.get("jjm_block", ""), jnm, mr.get("remarks", "")])
+        r_num = idx + 1
+        if snm and not jnm:
+            ws1.cell(r_num, 4).fill = yellow_fill if sid in sent_ids else blue_fill
+        if jnm and not snm:
+            for ci in (5, 7, 8):
+                ws1.cell(r_num, ci).fill = red_fill
+
+    # Sheet 2: TARGET WORK LIST (2)
+    ws2 = wb.create_sheet("TARGET WORK LIST (2)")
+    ws2.append(["Category", "Sr No", "Scheme ID", "Block", "GP / Scheme Name", "Remark"])
+    for c in ws2[1]:
+        c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+    not_live_rem = ms.get("not_live_remarks", {})
+    lcs_rem = ms.get("lcs_pending_remarks", {})
+    nl_i = lcs_i = 0
+    for mr in ms.get("matching_rows", []):
+        sid = str(mr.get("scheme_id", "")).strip()
+        snm = str(mr.get("scada_name", "")).strip()
+        jnm = str(mr.get("jjm_name", "")).strip()
+        if snm and not jnm:
+            if sid in sent_ids:
+                nl_i += 1
+                ws2.append(["INTEGRATION COMPLETED (NOT LIVE)", nl_i, sid, mr.get("block", ""), snm, not_live_rem.get(sid, "")])
+                ws2.cell(ws2.max_row, 1).fill = yellow_fill
+            else:
+                lcs_i += 1
+                ws2.append(["IN LCS (NOT GIVEN FOR INTEGRATION)", lcs_i, sid, mr.get("block", ""), snm, lcs_rem.get(sid, "")])
+                ws2.cell(ws2.max_row, 1).fill = blue_fill
+    for ri, rr in enumerate(ms.get("removed_from_jjm", []), 1):
+        ws2.append(["REMOVED FROM JJM", ri, rr.get("scheme_id", ""), rr.get("block", ""), rr.get("gp_name", ""), rr.get("remarks", "")])
+
+    # Sheet 3: O&M SCHEMES INTEGRATION STATUS
+    ws3 = wb.create_sheet("O&M SCHEMES INTEGRATION STATUS")
+    ws3.append(["S. NO.", "Scheme ID", "Block", "Scheme", "Integration Status"])
+    for c in ws3[1]:
+        c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+    for idx, om in enumerate(ms.get("om_rows", []), 1):
+        ws3.append([idx, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No")])
+
+    # Sheet 4: 779
+    ws4 = wb.create_sheet("779")
+    ws4.append(["S.No.", "Agency", "District", "Scheme ID", "Block Name", "Phase2/Phase3", "Scheme Name", "Pump", "Solar / Power Capacity (KW)", "OHSR Capacity (KL)", "Pumping Plant (LPM)", "OHSR Staging (M)"])
+    for c in ws4[1]:
+        c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
+    for idx, r7 in enumerate(ms.get("rows_779", []), 1):
+        ws4.append([idx, r7.get("agency", ""), r7.get("district", ""), r7.get("scheme_id", ""), r7.get("block", ""), r7.get("phase", ""), r7.get("scheme_name", ""), r7.get("motor", ""), r7.get("solar", ""), r7.get("tank", ""), r7.get("pump_lpm", ""), r7.get("staging", "")])
+
+    # Sheet 5: INTEGRATION SENT MAIL DATA
+    ws5 = wb.create_sheet("INTEGRATION SENT MAIL DATA")
+    ws5.append([
+        "Sr.No", "State", "District", "Scheme Id", "Block", "Gram Panchayat", "Village",
+        "SIM NUMBER", "MOBILE (Modem)", "IMEI NO ", "Client Mobile 1 (NCC)", "Client Mobile 2 (NCC)",
+        "Installation Date", "Motor Capacity", "Site Status", "Solar Plant Capacity", "Pump Lpm",
+        "Tank Capacity", "Operator Name", "Operator No", "Flowmeter Position", "Chlorine Position",
+        "Pressure Position", "E dose Doser", "Additional Info", "Mail Sent Date"
+    ])
+    for c in ws5[1]:
+        c.fill, c.font, c.border = yellow_fill, Font(bold=True), bdr
+    for idx, sr in enumerate(ms.get("sim_mail_rows", []), 1):
+        ws5.append([
+            idx, sr.get("state", ""), sr.get("district", ""), sr.get("scheme_id", ""), sr.get("block", ""),
+            sr.get("gp", ""), sr.get("village", ""), sr.get("sim_no", ""), sr.get("modem", ""), sr.get("imei", ""),
+            sr.get("ncc1", ""), sr.get("ncc2", ""), sr.get("inst_date", ""), sr.get("motor", ""),
+            sr.get("site_status", ""), sr.get("solar", ""), sr.get("pump_lpm", ""), sr.get("tank", ""),
+            sr.get("op_name", ""), sr.get("op_no", ""), sr.get("flow_pos", ""), sr.get("chl_pos", ""),
+            sr.get("press_pos", ""), sr.get("doser", ""), sr.get("add_info", ""), sr.get("mail_sent_date", "")
+        ])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=Master_Sheet_Sitapur_Live.xlsx"}
+    )
 
 REPORTS_DIR = "reports"
 os.makedirs(REPORTS_DIR, exist_ok=True)
