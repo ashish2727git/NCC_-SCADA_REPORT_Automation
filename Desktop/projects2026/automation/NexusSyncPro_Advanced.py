@@ -50,7 +50,7 @@ load_dotenv(os.path.join(_BASE_DIR, ".env"))
 # ==========================================
 # ⚙️ MASTER CONFIGURATION
 # ==========================================
-CLIENT_VERSION = "18.8"
+CLIENT_VERSION = "18.9"
 BASE_RUNTIME_VER = "18.1"
 
 def _patch_ver_tuple(v_str):
@@ -643,8 +643,7 @@ class NexusSyncPro(ctk.CTk):
         x = (screen_w // 2) - (width // 2)
         y = (screen_h // 2) - (height // 2)
         self.geometry(f"{width}x{height}+{x}+{y}")
-        
-        self.after(0, lambda: self.state('zoomed')) # Start Maximized for best visibility
+        self.withdraw()
         self.protocol("WM_DELETE_WINDOW", self.on_closing)
         self.license_file = os.path.join(_BASE_DIR, ".nexus_license")
         if self._verify_saved_license():
@@ -654,6 +653,7 @@ class NexusSyncPro(ctk.CTk):
                 self.show_setup_wizard()
         else:
             self.show_license_screen()
+        self.after(20, lambda: self.play_intro_video(lambda: (self.deiconify(), self.state('zoomed'))))
 
     def _verify_saved_license(self):
         if os.path.exists(self.license_file):
@@ -1218,7 +1218,7 @@ class NexusSyncPro(ctk.CTk):
                 self.safe_log_update("[SYS] Opening Chrome with your WhatsApp profile. Please do not run broadcasts or pulls until you close this browser window.")
                 driver = None
                 try:
-                    driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=self.get_armored_options(False))
+                    driver = self._launch_chrome_driver(is_download=False)
                     driver.get("https://web.whatsapp.com")
                     self.safe_log_update("[SYS] Chrome is open. Close the Chrome window when you are finished.")
                     
@@ -1242,6 +1242,7 @@ class NexusSyncPro(ctk.CTk):
 
     def _periodic_update_check(self):
         """Run OTA update check at startup and then every 2 hours throughout the day."""
+        time.sleep(5)
         while True:
             self.check_for_updates()
             time.sleep(2 * 60 * 60)  # 2 hours
@@ -3909,7 +3910,7 @@ del "%~f0"
                 before_files = set(glob.glob(os.path.join(self.watch_folder, '*.xlsx')))
 
                 self.safe_log_update("> [PORTAL] Launching browser & navigating to login page...")
-                driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=self.get_armored_options())
+                driver = self._launch_chrome_driver(is_download=True)
                 driver.get(PORTAL_URL)
                 wait = WebDriverWait(driver, 25)
 
@@ -4529,7 +4530,7 @@ del "%~f0"
 
             driver = None
             try:
-                driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=self.get_armored_options(False))
+                driver = self._launch_chrome_driver(is_download=False)
                 driver.get("https://web.whatsapp.com")
                 self.safe_log_update("[WA] Browser opened. Scan QR if needed. Waiting 20s for interface...")
                 time.sleep(20)
@@ -4620,9 +4621,52 @@ del "%~f0"
     # ==================================================
     # ⚙️ UTILITIES & BOOT
     # ==================================================
-    def get_armored_options(self, is_download=True):
+    def _launch_chrome_driver(self, is_download=True):
+        """Launch Chrome reliably with CREATE_NO_WINDOW, profile-lock cleanup, and fallbacks."""
+        import subprocess
+        # Clean stale Chromium lock files so a previous crash never blocks Chrome from opening
+        profile_dir = os.path.join(_BASE_DIR, "chrome_portal_data") if is_download else CHROME_DATA_DIR
+        os.makedirs(profile_dir, exist_ok=True)
+        for lock_name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+            lp = os.path.join(profile_dir, lock_name)
+            if os.path.exists(lp):
+                try:
+                    os.remove(lp)
+                except Exception:
+                    pass
+
+        def _make_svc(driver_path=None):
+            svc = Service(driver_path) if driver_path else Service()
+            if os.name == "nt":
+                svc.creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+            return svc
+
+        attempts = [
+            (True, True, False),   # 1) Selenium Manager + headless + dedicated profile
+            (False, True, False),  # 2) ChromeDriverManager + headless + dedicated profile
+            (True, False, False),  # 3) Selenium Manager + no profile lock (fresh temp)
+            (True, True, True),    # 4) Visible Chrome fallback if headless fails on client
+        ]
+        last_err = None
+        for use_sm, use_prof, force_visible in attempts:
+            try:
+                opts = self.get_armored_options(
+                    is_download=(is_download and not force_visible),
+                    use_profile=use_prof,
+                    profile_dir=profile_dir,
+                    force_download_prefs=is_download,
+                )
+                svc = _make_svc(None if use_sm else ChromeDriverManager().install())
+                return webdriver.Chrome(service=svc, options=opts)
+            except Exception as e:
+                last_err = e
+        raise last_err
+
+    def get_armored_options(self, is_download=True, use_profile=True, profile_dir=None, force_download_prefs=None):
         o = webdriver.ChromeOptions()
-        o.add_argument(f"user-data-dir={CHROME_DATA_DIR}")
+        if use_profile:
+            pdir = profile_dir or (os.path.join(_BASE_DIR, "chrome_portal_data") if is_download else CHROME_DATA_DIR)
+            o.add_argument(f"user-data-dir={pdir}")
         o.add_argument("--no-sandbox")
         o.add_argument("--disable-dev-shm-usage")
         o.add_argument("--disable-gpu")
@@ -4634,6 +4678,7 @@ del "%~f0"
         if is_download:
             o.add_argument("--headless=new")
             o.add_argument("--window-size=1920,1080")
+        if is_download if force_download_prefs is None else force_download_prefs:
             prefs = {
                 "download.default_directory": os.path.abspath(self.watch_folder), 
                 "download.prompt_for_download": False, 
