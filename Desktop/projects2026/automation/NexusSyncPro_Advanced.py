@@ -440,9 +440,8 @@ class _ExcelTreeController:
         pop.configure(fg_color="#0f172a")
         pop.lift()
         pop.focus_force()
-        pop.after(40, lambda: (pop.attributes("-topmost", True), pop.lift(), pop.focus_force(), pop.after(60, lambda: pop.attributes("-topmost", False) if pop.winfo_exists() else None)) if pop.winfo_exists() else None)
 
-        pw, ph = 300, 440
+        pw, ph = 310, 440
         px = self.parent_win.winfo_pointerx()
         py = self.parent_win.winfo_pointery()
         sw = self.parent_win.winfo_screenwidth()
@@ -516,31 +515,71 @@ class _ExcelTreeController:
             command=clear_all
         ).pack(side="left", fill="x", expand=True, padx=(4, 0))
 
-        # Search box inside popover
-        val_search_var = tk.StringVar()
+        # Fast search box (no textvariable + placeholder_text conflict in CTkEntry)
         val_search = ctk.CTkEntry(
             pop, placeholder_text="🔍 Search values...", height=28,
-            fg_color="#1e293b", border_color="#334155", text_color="#f1f5f9",
-            textvariable=val_search_var
+            fg_color="#1e293b", border_color="#334155", text_color="#f1f5f9"
         )
         val_search.pack(fill="x", padx=10, pady=(0, 6))
 
-        # Checkbox list
+        # Fast boolean state map + native Listbox (opens in <10ms even for 1000+ values)
         current_allowed = self.col_filters.get(col_id)
-        val_vars = {}
-        for v in sorted_vals:
-            checked = True if current_allowed is None else (v in current_allowed)
-            val_vars[v] = tk.BooleanVar(value=checked)
+        checked_set = set(sorted_vals) if current_allowed is None else {v for v in sorted_vals if v in current_allowed}
+        manual_toggled = False
+        visible_vals = []
 
-        select_all_var = tk.BooleanVar(value=all(var.get() for var in val_vars.values()) if val_vars else True)
+        select_all_var = tk.BooleanVar(value=(len(checked_set) == len(sorted_vals)))
+
+        list_frame = tk.Frame(pop, bg="#1e293b", highlightbackground="#334155", highlightthickness=1)
+        lb = tk.Listbox(
+            list_frame, bg="#1e293b", fg="#e2e8f0", selectbackground="#0284c7",
+            selectforeground="#ffffff", font=("Segoe UI", 10), borderwidth=0,
+            highlightthickness=0, activestyle="none"
+        )
+        lb_sb = tk.Scrollbar(list_frame, orient="vertical", command=lb.yview)
+        lb.configure(yscrollcommand=lb_sb.set)
+
+        def _row_text(v):
+            mark = "☑" if v in checked_set else "☐"
+            disp = "(Blanks)" if v == "" else v
+            txt = f" {mark}  {disp} ({value_counts[v]})"
+            return txt[:42] + "..." if len(txt) > 45 else txt
+
+        def rebuild_list(_e=None):
+            nonlocal visible_vals
+            q = val_search.get().strip().lower()
+            visible_vals = [v for v in sorted_vals if not q or q in ("(blanks)" if v == "" else v.lower())]
+            lb.delete(0, tk.END)
+            for v in visible_vals:
+                lb.insert(tk.END, _row_text(v))
+            select_all_var.set(bool(visible_vals) and all(v in checked_set for v in visible_vals))
 
         def on_toggle_all():
+            nonlocal manual_toggled
+            manual_toggled = True
             state = select_all_var.get()
-            q = val_search_var.get().strip().lower()
-            for v, var in val_vars.items():
-                disp = "(Blanks)" if v == "" else v
-                if not q or q in disp.lower():
-                    var.set(state)
+            for v in visible_vals:
+                if state:
+                    checked_set.add(v)
+                else:
+                    checked_set.discard(v)
+            rebuild_list()
+
+        def on_lb_click(event):
+            nonlocal manual_toggled
+            idx = lb.nearest(event.y)
+            if idx < 0 or idx >= len(visible_vals):
+                return
+            manual_toggled = True
+            v = visible_vals[idx]
+            if v in checked_set:
+                checked_set.discard(v)
+            else:
+                checked_set.add(v)
+            lb.delete(idx)
+            lb.insert(idx, _row_text(v))
+            lb.selection_clear(0, tk.END)
+            select_all_var.set(bool(visible_vals) and all(x in checked_set for x in visible_vals))
 
         ctk.CTkCheckBox(
             pop, text=f"(Select All) [{len(sorted_vals)}]", variable=select_all_var,
@@ -548,54 +587,33 @@ class _ExcelTreeController:
             checkbox_width=18, checkbox_height=18
         ).pack(anchor="w", padx=14, pady=(0, 4))
 
-        scroll_box = ctk.CTkScrollableFrame(pop, fg_color="#1e293b", corner_radius=6)
-        scroll_box.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+        list_frame.pack(fill="both", expand=True, padx=10, pady=(0, 8))
+        lb.pack(side="left", fill="both", expand=True, padx=(2, 0), pady=2)
+        lb_sb.pack(side="right", fill="y", pady=2)
 
-        cb_widgets = {}
-
-        def rebuild_checkboxes(*_):
-            for w in scroll_box.winfo_children():
-                w.destroy()
-            cb_widgets.clear()
-            q = val_search_var.get().strip().lower()
-            shown = 0
-            for v in sorted_vals:
-                disp = "(Blanks)" if v == "" else v
-                if q and q not in disp.lower():
-                    continue
-                shown += 1
-                if shown > 250:
-                    ctk.CTkLabel(
-                        scroll_box, text=f"...and {len(sorted_vals) - 250} more (refine search)",
-                        font=("Segoe UI", 9, "italic"), text_color="#94a3b8"
-                    ).pack(anchor="w", padx=6, pady=4)
-                    break
-                label_txt = f"{disp} ({value_counts[v]})"
-                if len(label_txt) > 36:
-                    label_txt = label_txt[:33] + "..."
-                cb = ctk.CTkCheckBox(
-                    scroll_box, text=label_txt, variable=val_vars[v],
-                    font=("Segoe UI", 10), text_color="#e2e8f0",
-                    checkbox_width=16, checkbox_height=16
-                )
-                cb.pack(anchor="w", padx=6, pady=2)
-                cb_widgets[v] = cb
-
-        val_search_var.trace_add("write", rebuild_checkboxes)
-        rebuild_checkboxes()
+        lb.bind("<Button-1>", on_lb_click)
+        val_search.bind("<KeyRelease>", rebuild_list)
+        rebuild_list()
 
         # Bottom Apply / Cancel
         btn_row = ctk.CTkFrame(pop, fg_color="transparent")
         btn_row.pack(fill="x", padx=10, pady=(0, 10))
 
-        def apply_filter():
-            selected = {v for v, var in val_vars.items() if var.get()}
-            if len(selected) == len(val_vars):
+        def apply_filter(_e=None):
+            q = val_search.get().strip()
+            # Excel behavior: if user searched for text and didn't manually toggle other rows, apply visible search matches
+            if q and not manual_toggled:
+                selected = set(visible_vals)
+            else:
+                selected = set(checked_set)
+            if len(selected) == len(sorted_vals) and not q:
                 self.col_filters.pop(col_id, None)
             else:
                 self.col_filters[col_id] = selected
             self.render()
             self._close_popover()
+
+        val_search.bind("<Return>", apply_filter)
 
         ctk.CTkButton(
             btn_row, text="Apply Filter", height=30, fg_color="#0ea5e9",
@@ -609,7 +627,7 @@ class _ExcelTreeController:
             command=self._close_popover
         ).pack(side="left", fill="x", expand=True, padx=(4, 0))
 
-        val_search.focus()
+        pop.after(20, val_search.focus_set)
 
 
 class NexusSyncPro(ctk.CTk):
@@ -5382,9 +5400,15 @@ del "%~f0"
 
         sub = ctk.CTkFrame(self.tab_master5, fg_color="transparent")
         sub.pack(fill="x", padx=10, pady=(0, 6))
-        self.m5_search_var = tk.StringVar()
-        self.m5_search_var.trace_add("write", lambda *_: self.refresh_master5_tab())
-        ctk.CTkEntry(sub, textvariable=self.m5_search_var, placeholder_text="🔍 Search Scheme ID, Block, GP, SIM...", height=28, width=280, fg_color="#1e293b", text_color="#f1f5f9", border_color=CLR_BORDER).pack(side="left", padx=(0, 8))
+        self.m5_search_entry = ctk.CTkEntry(sub, placeholder_text="🔍 Search Scheme ID, Block, GP, SIM...", height=28, width=280, fg_color="#1e293b", text_color="#f1f5f9", border_color=CLR_BORDER)
+        self.m5_search_entry.pack(side="left", padx=(0, 8))
+        self._m5_search_after = None
+        def _on_m5_search_key(_e=None):
+            if self._m5_search_after:
+                try: self.after_cancel(self._m5_search_after)
+                except Exception: pass
+            self._m5_search_after = self.after(120, self.refresh_master5_tab)
+        self.m5_search_entry.bind("<KeyRelease>", _on_m5_search_key)
         self.m5_info_lbl = ctk.CTkLabel(sub, text="Blue: LCS Not in JJM | Yellow: Sent Not Live | Red: Not in LCS", font=("Segoe UI", 10, "bold"), text_color=CLR_CYAN)
         self.m5_info_lbl.pack(side="left")
 
@@ -5417,7 +5441,7 @@ del "%~f0"
         v_sb.grid(row=0, column=1, sticky="ns", pady=(2, 0))
         h_sb.grid(row=1, column=0, sticky="ew", padx=(2, 0), pady=(0, 2))
 
-        self.m5_ctrl = _ExcelTreeController(self.m5_tree, self, {"sr_no": "Sr No"}, sr_no_col="sr_no")
+        self.m5_ctrl = _ExcelTreeController(self.m5_tree, self, {"sr_no": "Sr No"}, sr_no_col="sr_no", on_render=self._m5_on_tree_render)
         self.m5_tree.bind("<Double-1>", self._on_m5_double_click)
         self.m5_tree.bind("<Button-3>", self._on_m5_right_click)
         self.m5_tree.bind("<Delete>", lambda _e: self._m5_delete_row())
@@ -5456,7 +5480,8 @@ del "%~f0"
                 tr.bind("<Double-1>", lambda e, k=key, t=tr: self._on_m5_tw_double_click(e, k, t))
                 tr.bind("<Button-3>", lambda e, k=key, t=tr: self._on_m5_tw_right_click(e, k, t))
                 tr.bind("<Delete>", lambda _e, k=key, t=tr: self._m5_tw_delete_selected(k, t))
-            self.m5_tw_tables[key] = {"tree": tr, "label": lbl, "base_title": title}
+            tw_ctrl = _ExcelTreeController(tr, self, {cid: cname for cid, cname, _cw in col_defs}, sr_no_col="sr_no" if "sr_no" in col_ids else None)
+            self.m5_tw_tables[key] = {"tree": tr, "label": lbl, "base_title": title, "ctrl": tw_ctrl}
 
         self.refresh_master5_tab()
         self._sync_m5_cloud(refresh_ui=True)
@@ -5597,7 +5622,9 @@ del "%~f0"
             return
         if target_stage == "open_sim":
             self.m5_sheet_var.set("5. SIM Sent Mail Data")
-            self.m5_search_var.set(sid or gp_name)
+            if hasattr(self, "m5_search_entry"):
+                self.m5_search_entry.delete(0, tk.END)
+                self.m5_search_entry.insert(0, sid or gp_name)
             self.refresh_master5_tab()
             return
         ms = self._load_m5_state()
@@ -5913,10 +5940,43 @@ del "%~f0"
         self._save_m5_state(ms, sync_cloud=True)
         self.refresh_master5_tab()
 
+    def _m5_on_tree_render(self, shown_cnt, total_cnt):
+        if getattr(self, "m5_sheet_var", None) and self.m5_sheet_var.get() == "3. O&M Status":
+            self._m5_apply_om_tags()
+
+    def _m5_apply_om_tags(self):
+        ms = getattr(self, "m5_state", None) or self._load_m5_state()
+        sent_ids = {str(r.get("scheme_id", "")).strip() for r in ms.get("sim_mail_rows", []) if str(r.get("mail_sent_date", "")).strip()}
+        manual_stage = ms.get("manual_stage", {"20058348": "not_live", "20097231": "in_lcs", "20033635": "in_lcs"})
+        jjm_live_ids = {str(m.get("jjm_id", "")).strip() for m in ms.get("matching_rows", []) if str(m.get("jjm_name", "")).strip() and str(m.get("jjm_id", "")).strip()}
+        not_live_ids, lcs_not_given_ids = set(), set()
+        for mr in ms.get("matching_rows", []):
+            msid = str(mr.get("scheme_id", "")).strip()
+            if mr.get("scada_name") and not mr.get("jjm_name") and msid and msid not in jjm_live_ids:
+                st_m = manual_stage.get(msid) or ("not_live" if msid in sent_ids else "in_lcs")
+                if st_m == "not_live":
+                    not_live_ids.add(msid)
+                else:
+                    lcs_not_given_ids.add(msid)
+        for iid in self.m5_tree.get_children(""):
+            v = self.m5_tree.item(iid, "values")
+            if len(v) < 5:
+                continue
+            oid, st = str(v[1]).strip(), str(v[4]).strip().lower()
+            if st == "yes":
+                self.m5_tree.item(iid, tags=("om_yes",))
+            elif "server" in st:
+                self.m5_tree.item(iid, tags=("red_notlcs",))
+            elif oid in not_live_ids:
+                self.m5_tree.item(iid, tags=("yellow_notlive",))
+            elif oid in lcs_not_given_ids:
+                self.m5_tree.item(iid, tags=("blue_lcs",))
+
     def refresh_master5_tab(self):
         ms = self._load_m5_state()
+        self.m5_state = ms
         sh = self.m5_sheet_var.get()
-        q = self.m5_search_var.get().strip().lower() if hasattr(self, "m5_search_var") else ""
+        q = self.m5_search_entry.get().strip().lower() if hasattr(self, "m5_search_entry") else ""
         sc = getattr(self, "_ui_scale", 1.0)
         for b in (self.m5_set_mail_btn, self.m5_import_om_btn):
             b.pack_forget()
@@ -5993,11 +6053,7 @@ del "%~f0"
 
             for key, data in (("not_live", nl_rows), ("in_lcs", lcs_rows), ("removed", rem_rows), ("summary", sum_rows)):
                 tbl = self.m5_tw_tables[key]
-                tr = tbl["tree"]
-                for item in tr.get_children(""):
-                    tr.delete(item)
-                for row in data:
-                    tr.insert("", "end", values=row)
+                tbl["ctrl"].set_rows(data)
                 cnt = len(data) if key != "summary" else len(not_in_lcs_rows)
                 tbl["label"].configure(text=f"{tbl['base_title']} ({cnt})")
             self.m5_info_lbl.configure(text=f"Target Work List: Double-click cell to edit • Right-click / ⚡ Quick Move to move • Del to remove")
@@ -6009,17 +6065,6 @@ del "%~f0"
             for cid, w in (("sr_no", 50), ("scheme_id", 105), ("block", 130), ("scheme", 320), ("status", 140)):
                 self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "status") else "w")
             self.m5_ctrl.update_columns({"sr_no": "S.NO", "scheme_id": "Scheme ID", "block": "Block", "scheme": "Scheme", "status": "Integration Status"})
-            manual_stage = ms.get("manual_stage", {"20058348": "not_live", "20097231": "in_lcs", "20033635": "in_lcs"})
-            jjm_live_ids = {str(m.get("jjm_id", "")).strip() for m in ms.get("matching_rows", []) if str(m.get("jjm_name", "")).strip() and str(m.get("jjm_id", "")).strip()}
-            not_live_ids, lcs_not_given_ids = set(), set()
-            for mr in ms.get("matching_rows", []):
-                msid = str(mr.get("scheme_id", "")).strip()
-                if mr.get("scada_name") and not mr.get("jjm_name") and msid and msid not in jjm_live_ids:
-                    st_m = manual_stage.get(msid) or ("not_live" if msid in sent_ids else "in_lcs")
-                    if st_m == "not_live":
-                        not_live_ids.add(msid)
-                    else:
-                        lcs_not_given_ids.add(msid)
             rows = []
             for idx_om, om in enumerate(ms.get("om_rows", [])):
                 rt = (len(rows) + 1, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No"))
@@ -6027,17 +6072,7 @@ del "%~f0"
                     rows.append(rt)
                     self._m5_row_map.setdefault(tuple(str(x) for x in rt[1:]), []).append(idx_om)
             self.m5_ctrl.set_rows(rows)
-            for iid in self.m5_tree.get_children(""):
-                v = self.m5_tree.item(iid, "values")
-                oid, st = str(v[1]).strip(), str(v[4]).strip().lower()
-                if st == "yes":
-                    self.m5_tree.item(iid, tags=("om_yes",))
-                elif "server" in st:
-                    self.m5_tree.item(iid, tags=("red_notlcs",))
-                elif oid in not_live_ids:
-                    self.m5_tree.item(iid, tags=("yellow_notlive",))
-                elif oid in lcs_not_given_ids:
-                    self.m5_tree.item(iid, tags=("blue_lcs",))
+            self._m5_apply_om_tags()
             self.m5_info_lbl.configure(text=f"O&M Integration Status: {len(rows)} schemes  •  Blue=In LCS Not Given | Yellow=Sent Not Live | Red=Server Issue | Green=Yes")
 
         elif sh == "4. 779 Directory":
