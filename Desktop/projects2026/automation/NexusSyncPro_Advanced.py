@@ -4950,6 +4950,9 @@ del "%~f0"
                 self.safe_log_update(f"[SYS] No data found for current hour ({datetime.now().hour}:00). Auto-pulling...")
                 self.robot_portal_download()
             else:
+                if not getattr(self, "_intro_played_once", False):
+                    self._intro_played_once = True
+                    self.after(0, lambda: self.play_intro_video(lambda: None))
                 self.analyze_data(latest_file)
         else:
             self.safe_log_update("[SYS] No data found for today. Auto-pulling from portal...")
@@ -5387,6 +5390,10 @@ del "%~f0"
 
         self.m5_btns = ctk.CTkFrame(sub, fg_color="transparent")
         self.m5_btns.pack(side="right")
+        self.m5_add_btn = ctk.CTkButton(self.m5_btns, text="➕ Add Row", height=26, width=85, fg_color="#0284c7", hover_color="#0369a1", font=("Segoe UI", 10, "bold"), command=self._m5_add_row)
+        self.m5_add_btn.pack(side="left", padx=(0, 4))
+        self.m5_del_btn = ctk.CTkButton(self.m5_btns, text="🗑️ Delete", height=26, width=78, fg_color="#dc2626", hover_color="#b91c1c", font=("Segoe UI", 10, "bold"), command=self._m5_delete_row)
+        self.m5_del_btn.pack(side="left", padx=(0, 4))
         self.m5_set_mail_btn = ctk.CTkButton(self.m5_btns, text="📅 Set Mail Sent Date (Col Z)", height=26, width=185, fg_color="#eab308", text_color="#0f172a", font=("Segoe UI", 10, "bold"), command=self._m5_set_mail_sent_date)
         self.m5_import_om_btn = ctk.CTkButton(self.m5_btns, text="📥 Import O&M (.xlsx)", height=26, width=135, fg_color="#d97706", font=("Segoe UI", 10, "bold"), command=self._m5_import_om_excel)
 
@@ -5454,7 +5461,7 @@ del "%~f0"
         if not row_id or not col_id:
             return
         c_idx = int(col_id.replace("#", "")) - 1
-        if c_idx != 4:
+        if c_idx <= 0 or c_idx > 4:
             return
         bbox = tree.bbox(row_id, col_id)
         if not bbox:
@@ -5462,6 +5469,7 @@ del "%~f0"
         if self._m5_editor and self._m5_editor.winfo_exists():
             self._m5_editor.destroy()
         vals = list(tree.item(row_id, "values"))
+        old_sid = str(vals[1]).strip()
         old_v = str(vals[c_idx]) if c_idx < len(vals) else ""
         x, y, w, h = bbox
         ent = tk.Entry(tree, font=("Segoe UI", 10), bg="#0f172a", fg="#38bdf8", insertbackground="#38bdf8", relief="solid", bd=1)
@@ -5481,22 +5489,99 @@ del "%~f0"
                 return
             vals[c_idx] = nv
             tree.item(row_id, values=vals)
-            sid = str(vals[1]).strip()
             ms = self._load_m5_state()
             if table_key == "not_live":
-                ms.setdefault("not_live_remarks", {})[sid] = nv
+                if c_idx == 4:
+                    ms.setdefault("not_live_remarks", {})[old_sid] = nv
+                else:
+                    fld = {1: "scheme_id", 2: "block", 3: "scada_name"}[c_idx]
+                    for mr in ms.get("matching_rows", []):
+                        if str(mr.get("scheme_id", "")).strip() == old_sid and mr.get("scada_name") and not mr.get("jjm_name"):
+                            mr[fld] = nv
+                            break
+                    if c_idx == 1 and old_sid in ms.get("not_live_remarks", {}):
+                        ms["not_live_remarks"][nv] = ms["not_live_remarks"].pop(old_sid)
             elif table_key == "in_lcs":
-                ms.setdefault("lcs_pending_remarks", {})[sid] = nv
+                if c_idx == 4:
+                    ms.setdefault("lcs_pending_remarks", {})[old_sid] = nv
+                else:
+                    fld = {1: "scheme_id", 2: "scada_name", 3: "block"}[c_idx]
+                    for mr in ms.get("matching_rows", []):
+                        if str(mr.get("scheme_id", "")).strip() == old_sid and str(mr.get("scada_name", "")).strip() == str(vals[2] if c_idx != 2 else old_v).strip():
+                            mr[fld] = nv
+                            break
+                    if c_idx == 1 and old_sid in ms.get("lcs_pending_remarks", {}):
+                        ms["lcs_pending_remarks"][nv] = ms["lcs_pending_remarks"].pop(old_sid)
             elif table_key == "removed":
+                fld = {1: "scheme_id", 2: "gp_name", 3: "block", 4: "remarks"}[c_idx]
                 for rr in ms.get("removed_from_jjm", []):
-                    if str(rr.get("scheme_id", "")).strip() == sid:
-                        rr["remarks"] = nv
+                    if str(rr.get("scheme_id", "")).strip() == old_sid:
+                        rr[fld] = nv
                         break
             self._save_m5_state(ms, sync_cloud=True)
+            self.refresh_master5_tab()
 
         ent.bind("<Return>", commit)
         ent.bind("<FocusOut>", commit)
         ent.bind("<Escape>", lambda _e: (ent.destroy(), setattr(self, "_m5_editor", None)))
+
+    def _m5_sheet_list_key(self, sh):
+        return {
+            "1. SCADA & JJM Matching": "matching_rows",
+            "3. O&M Status": "om_rows",
+            "4. 779 Directory": "rows_779",
+            "5. SIM Sent Mail Data": "sim_mail_rows",
+        }.get(sh)
+
+    def _m5_add_row(self):
+        sh = self.m5_sheet_var.get()
+        key = self._m5_sheet_list_key(sh)
+        if not key:
+            messagebox.showinfo("Add Row", "Select Sheet 1, 3, 4, or 5 to add a new row directly.")
+            return
+        ms = self._load_m5_state()
+        if key == "matching_rows":
+            new_row = {"scheme_id": "", "block": "", "scada_name": "NEW SCHEME", "jjm_id": "", "jjm_block": "", "jjm_name": "", "remarks": ""}
+        elif key == "om_rows":
+            new_row = {"scheme_id": "", "block": "", "scheme": "NEW O&M SCHEME", "status": "No"}
+        elif key == "rows_779":
+            new_row = {"agency": "NCC", "district": "Sitapur", "scheme_id": "", "block": "", "phase": "", "scheme_name": "NEW 779 SCHEME", "motor": "", "solar": "", "tank": "", "pump_lpm": "", "staging": ""}
+        else:
+            new_row = {
+                "state": "Uttar Pradesh", "district": "Sitapur", "scheme_id": "", "block": "", "gp": "NEW GP", "village": "",
+                "sim_no": "", "modem": "", "imei": "", "ncc1": "9866701474", "ncc2": "9121261660", "inst_date": "",
+                "motor": "", "site_status": "FULLY AUTO MODE", "solar": "", "pump_lpm": "", "tank": "",
+                "op_name": "", "op_no": "", "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE",
+                "doser": "YES", "add_info": "AT GOOD CONDITION", "mail_sent_date": ""
+            }
+        ms.setdefault(key, []).insert(0, new_row)
+        self._save_m5_state(ms, sync_cloud=True)
+        self.refresh_master5_tab()
+
+    def _m5_delete_row(self):
+        sh = self.m5_sheet_var.get()
+        key = self._m5_sheet_list_key(sh)
+        if not key:
+            messagebox.showinfo("Delete Row", "Select row(s) in Sheet 1, 3, 4, or 5 to delete.")
+            return
+        sel = self.m5_tree.selection()
+        if not sel:
+            messagebox.showinfo("Select Row", "Select one or more rows first, then click Delete.")
+            return
+        if not messagebox.askyesno("Confirm Delete", f"Delete {len(sel)} selected row(s) from {sh}?"):
+            return
+        ms = self._load_m5_state()
+        rmap = getattr(self, "_m5_row_map", {})
+        del_indices = set()
+        for iid in sel:
+            vals = self.m5_tree.item(iid, "values")
+            rk = tuple(str(x) for x in vals[1:])
+            if rk in rmap and rmap[rk]:
+                del_indices.add(rmap[rk][0])
+        if del_indices:
+            ms[key] = [r for i, r in enumerate(ms.get(key, [])) if i not in del_indices]
+            self._save_m5_state(ms, sync_cloud=True)
+            self.refresh_master5_tab()
 
     def _on_m5_double_click(self, event):
         if self.m5_tree.identify_region(event.x, event.y) != "cell":
@@ -5516,6 +5601,7 @@ del "%~f0"
         if self._m5_editor and self._m5_editor.winfo_exists():
             self._m5_editor.destroy()
         vals = list(self.m5_tree.item(row_id, "values"))
+        old_tuple_key = tuple(str(x) for x in vals[1:])
         old_v = str(vals[c_idx]) if c_idx < len(vals) else ""
         x, y, w, h = bbox
         ent = tk.Entry(self.m5_tree, font=("Segoe UI", 10), bg="#0f172a", fg="#38bdf8", insertbackground="#38bdf8", relief="solid", bd=1)
@@ -5537,28 +5623,28 @@ del "%~f0"
             self.m5_tree.item(row_id, values=vals)
             ms = self._load_m5_state()
             sh = self.m5_sheet_var.get()
-            if sh == "1. SCADA & JJM Matching":
+            list_key = self._m5_sheet_list_key(sh)
+            rmap = getattr(self, "_m5_row_map", {})
+            idx_list = rmap.get(old_tuple_key) or []
+            if list_key and idx_list and idx_list[0] < len(ms.get(list_key, [])):
+                ms[list_key][idx_list[0]][col_name] = nv
+            elif sh == "1. SCADA & JJM Matching":
                 sid = str(vals[1]).strip() or str(vals[4]).strip()
                 for mr in ms.get("matching_rows", []):
                     if (str(mr.get("scheme_id", "")).strip() or str(mr.get("jjm_id", "")).strip()) == sid:
                         mr[col_name] = nv
                         break
-            elif sh == "2. Target Work List":
-                cat, sid = str(vals[1]).strip(), str(vals[2]).strip()
-                if "Not Live" in cat:
-                    ms.setdefault("not_live_remarks", {})[sid] = nv
-                elif "Not Given" in cat:
-                    ms.setdefault("lcs_pending_remarks", {})[sid] = nv
-                else:
-                    for rr in ms.get("removed_from_jjm", []):
-                        if str(rr.get("scheme_id", "")).strip() == sid:
-                            rr["remarks"] = nv
-                            break
             elif sh == "3. O&M Status":
                 sid = str(vals[1]).strip()
                 for om in ms.get("om_rows", []):
                     if str(om.get("scheme_id", "")).strip() == sid:
                         om[col_name] = nv
+                        break
+            elif sh == "4. 779 Directory":
+                sid = str(vals[1]).strip()
+                for r7 in ms.get("rows_779", []):
+                    if str(r7.get("scheme_id", "")).strip() == sid:
+                        r7[col_name] = nv
                         break
             elif sh == "5. SIM Sent Mail Data":
                 sid = str(vals[3]).strip()
@@ -5633,10 +5719,17 @@ del "%~f0"
             b.pack_forget()
         sent_ids = {str(r.get("scheme_id", "")).strip() for r in ms.get("sim_mail_rows", []) if str(r.get("mail_sent_date", "")).strip()}
 
+        self._m5_row_map = {}
         if sh == "2. Target Work List":
+            self.m5_add_btn.pack_forget()
+            self.m5_del_btn.pack_forget()
             self.m5_box.pack_forget()
             self.m5_tw_box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         else:
+            if not self.m5_add_btn.winfo_manager():
+                self.m5_add_btn.pack(side="left", padx=(0, 4))
+            if not self.m5_del_btn.winfo_manager():
+                self.m5_del_btn.pack(side="left", padx=(0, 4))
             self.m5_tw_box.pack_forget()
             self.m5_box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
 
@@ -5647,12 +5740,13 @@ del "%~f0"
                 self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "jjm_id") else "w")
             self.m5_ctrl.update_columns({"sr_no": "Sr No", "scheme_id": "Scheme Id", "block": "Block", "scada_name": "TOTAL SCADA SCHEMS", "jjm_id": "JJM Id", "jjm_block": "JJM Block", "jjm_name": "TOTAL INTEGRATED JJM SCHEMES", "remarks": "REMARKS"})
             rows = []
-            for mr in ms.get("matching_rows", []):
+            for idx_m, mr in enumerate(ms.get("matching_rows", [])):
                 rt = (len(rows) + 1, mr.get("scheme_id", ""), mr.get("block", ""), mr.get("scada_name", ""), mr.get("jjm_id", ""), mr.get("jjm_block", ""), mr.get("jjm_name", ""), mr.get("remarks", ""))
                 if not q or any(q in str(x).lower() for x in rt):
                     rows.append(rt)
+                    self._m5_row_map.setdefault(tuple(str(x) for x in rt[1:]), []).append(idx_m)
             self.m5_ctrl.set_rows(rows)
-            self.m5_info_lbl.configure(text=f"Matching: {len(rows)} rows (Double-click cell to edit)")
+            self.m5_info_lbl.configure(text=f"Matching: {len(rows)} rows  •  Double-click ANY cell to edit")
 
         elif sh == "2. Target Work List":
             nl_rem, lcs_rem = ms.get("not_live_remarks", {}), ms.get("lcs_pending_remarks", {})
@@ -5711,10 +5805,11 @@ del "%~f0"
             self.m5_ctrl.update_columns({"sr_no": "S.NO", "scheme_id": "Scheme ID", "block": "Block", "scheme": "Scheme", "status": "Integration Status"})
             lcs_not_given_ids = {str(mr.get("scheme_id", "")).strip() for mr in ms.get("matching_rows", []) if mr.get("scada_name") and not mr.get("jjm_name") and str(mr.get("scheme_id", "")).strip() not in sent_ids}
             rows = []
-            for om in ms.get("om_rows", []):
+            for idx_om, om in enumerate(ms.get("om_rows", [])):
                 rt = (len(rows) + 1, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No"))
                 if not q or any(q in str(x).lower() for x in rt):
                     rows.append(rt)
+                    self._m5_row_map.setdefault(tuple(str(x) for x in rt[1:]), []).append(idx_om)
             self.m5_ctrl.set_rows(rows)
             for iid in self.m5_tree.get_children(""):
                 v = self.m5_tree.item(iid, "values")
@@ -5736,12 +5831,13 @@ del "%~f0"
                 self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid != "scheme_name" else "w")
             self.m5_ctrl.update_columns({"sr_no": "S.No", "scheme_id": "Scheme ID", "block": "Block", "scheme_name": "Scheme Name", "phase": "Phase", "motor": "Pump", "solar": "Solar (KW)", "tank": "OHSR (KL)", "pump_lpm": "LPM"})
             rows = []
-            for r7 in ms.get("rows_779", []):
+            for idx_779, r7 in enumerate(ms.get("rows_779", [])):
                 rt = (len(rows) + 1, r7.get("scheme_id", ""), r7.get("block", ""), r7.get("scheme_name", ""), r7.get("phase", ""), r7.get("motor", ""), r7.get("solar", ""), r7.get("tank", ""), r7.get("pump_lpm", ""))
                 if not q or any(q in str(x).lower() for x in rt):
                     rows.append(rt)
+                    self._m5_row_map.setdefault(tuple(str(x) for x in rt[1:]), []).append(idx_779)
             self.m5_ctrl.set_rows(rows)
-            self.m5_info_lbl.configure(text=f"779 Reference Directory: {len(rows)} schemes")
+            self.m5_info_lbl.configure(text=f"779 Reference Directory: {len(rows)} schemes  •  Double-click ANY cell to edit")
 
         else:  # 5. SIM Sent Mail Data
             self.m5_set_mail_btn.pack(side="left", padx=4)
@@ -5761,7 +5857,7 @@ del "%~f0"
                 self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "inst_date", "mail_sent_date") else "w")
             self.m5_ctrl.update_columns({c[0]: c[1] for c in sim_cols})
             rows = []
-            for sr in ms.get("sim_mail_rows", []):
+            for idx_sr, sr in enumerate(ms.get("sim_mail_rows", [])):
                 rt = (
                     len(rows) + 1, sr.get("state", ""), sr.get("district", ""), sr.get("scheme_id", ""),
                     sr.get("block", ""), sr.get("gp", ""), sr.get("village", ""), sr.get("sim_no", ""),
@@ -5773,6 +5869,7 @@ del "%~f0"
                 )
                 if not q or any(q in str(x).lower() for x in rt):
                     rows.append(rt)
+                    self._m5_row_map.setdefault(tuple(str(x) for x in rt[1:]), []).append(idx_sr)
             self.m5_ctrl.set_rows(rows)
             self.m5_info_lbl.configure(text=f"INTEGRATION SENT MAIL DATA: {len(rows)} rows (Double-click cell to edit; set Col Z Date to move Blue → Yellow)")
 
@@ -6348,31 +6445,32 @@ del "%~f0"
 
     def play_intro_video(self, callback):
         video_path = self._get_resource_path("intro video.mp4")
-        if not os.path.exists(video_path):
-            callback()
-            return
+        cap = None
+        width, height, fps, scale = 560, 320, 30, 1.0
+        has_valid_video = False
 
-        cap = cv2.VideoCapture(video_path)
-        if not cap.isOpened():
-            cap.release()
-            callback()
-            return
-
-        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        fps = cap.get(cv2.CAP_PROP_FPS)
-        frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        
-        if frame_count <= 0 or width <= 0 or height <= 0:
-            ret, first_frame = cap.read()
-            if not ret:
-                cap.release()
-                callback()
-                return
-            cap.release()
-            cap = cv2.VideoCapture(video_path)
-            width = first_frame.shape[1]
-            height = first_frame.shape[0]
+        if os.path.exists(video_path):
+            try:
+                cap = cv2.VideoCapture(video_path)
+                if cap.isOpened():
+                    ret, first_frame = cap.read()
+                    if ret and first_frame is not None:
+                        width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or first_frame.shape[1]
+                        height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or first_frame.shape[0]
+                        fps = cap.get(cv2.CAP_PROP_FPS)
+                        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                        has_valid_video = True
+                    else:
+                        cap.release()
+                        cap = None
+                else:
+                    cap.release()
+                    cap = None
+            except Exception:
+                if cap:
+                    try: cap.release()
+                    except Exception: pass
+                cap = None
 
         if fps <= 0 or fps > 120:
             fps = 30
@@ -6380,17 +6478,15 @@ del "%~f0"
 
         splash = tk.Toplevel(self)
         splash.title("Loading...")
-        if hasattr(splash, "configure"):
-            splash.configure(fg_color="#0f172a")
         splash.config(bg="#0f172a")
         splash.overrideredirect(True)
         splash.attributes("-topmost", True)
+        splash.lift()
 
         screen_w = splash.winfo_screenwidth()
         screen_h = splash.winfo_screenheight()
-        
-        scale = 1.0
-        if width > screen_w * 0.9 or height > screen_h * 0.9:
+
+        if has_valid_video and (width > screen_w * 0.9 or height > screen_h * 0.9):
             scale = min(screen_w * 0.9 / width, screen_h * 0.9 / height)
             width = int(width * scale)
             height = int(height * scale)
@@ -6399,16 +6495,15 @@ del "%~f0"
         y = (screen_h - height) // 2
         splash.geometry(f"{width}x{height}+{x}+{y}")
 
-        lbl = tk.Label(splash, bg="#0f172a")
-        lbl.pack(fill="both", expand=True)
-
         finished = False
 
         def finish():
             nonlocal finished
             if not finished:
                 finished = True
-                cap.release()
+                if cap is not None:
+                    try: cap.release()
+                    except Exception: pass
                 try:
                     splash.destroy()
                 except Exception:
@@ -6417,6 +6512,46 @@ del "%~f0"
 
         splash.bind("<Button-1>", lambda e: finish())
         splash.bind("<Key>", lambda e: finish())
+
+        if not has_valid_video:
+            # Fallback animated NCC / Nexus Sync splash when intro video.mp4 is empty or unplayable
+            card = tk.Frame(splash, bg="#0f172a", highlightbackground="#38bdf8", highlightthickness=2)
+            card.pack(fill="both", expand=True)
+            logo_p = self._get_resource_path("ncc_logo.png")
+            if os.path.exists(logo_p):
+                try:
+                    pil_logo = Image.open(logo_p).convert("RGBA").resize((96, 96))
+                    tk_logo = ImageTk.PhotoImage(pil_logo)
+                    logo_lbl = tk.Label(card, image=tk_logo, bg="#0f172a")
+                    logo_lbl.image = tk_logo
+                    logo_lbl.pack(pady=(34, 10))
+                except Exception:
+                    pass
+            tk.Label(card, text="NEXUS SYNC", font=("Segoe UI", 22, "bold"), fg="#38bdf8", bg="#0f172a").pack(pady=(4, 2))
+            tk.Label(card, text="Jal Jeevan Mission & SCADA Control Suite", font=("Segoe UI", 10, "bold"), fg="#cbd5e1", bg="#0f172a").pack(pady=(0, 22))
+            bar_bg = tk.Canvas(card, width=360, height=8, bg="#1e293b", highlightthickness=0)
+            bar_bg.pack()
+            bar_rect = bar_bg.create_rectangle(0, 0, 0, 8, fill="#38bdf8", outline="")
+            status_lbl = tk.Label(card, text="Initiating portal data pull...", font=("Segoe UI", 9), fg="#94a3b8", bg="#0f172a")
+            status_lbl.pack(pady=(10, 0))
+            step = [0]
+
+            def anim_step():
+                if finished:
+                    return
+                step[0] += 1
+                pct = min(1.0, step[0] / 40.0)
+                bar_bg.coords(bar_rect, 0, 0, int(360 * pct), 8)
+                if pct >= 1.0:
+                    splash.after(200, finish)
+                else:
+                    splash.after(45, anim_step)
+
+            anim_step()
+            return
+
+        lbl = tk.Label(splash, bg="#0f172a")
+        lbl.pack(fill="both", expand=True)
 
         def update_frame():
             if finished:
