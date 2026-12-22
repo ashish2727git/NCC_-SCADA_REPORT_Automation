@@ -5390,6 +5390,8 @@ del "%~f0"
 
         self.m5_btns = ctk.CTkFrame(sub, fg_color="transparent")
         self.m5_btns.pack(side="right")
+        self.m5_move_btn = ctk.CTkButton(self.m5_btns, text="⚡ Quick Move", height=26, width=105, fg_color="#7c3aed", hover_color="#6d28d9", font=("Segoe UI", 10, "bold"), command=self._m5_quick_move_selected)
+        self.m5_move_btn.pack(side="left", padx=(0, 4))
         self.m5_add_btn = ctk.CTkButton(self.m5_btns, text="➕ Add Row", height=26, width=85, fg_color="#0284c7", hover_color="#0369a1", font=("Segoe UI", 10, "bold"), command=self._m5_add_row)
         self.m5_add_btn.pack(side="left", padx=(0, 4))
         self.m5_del_btn = ctk.CTkButton(self.m5_btns, text="🗑️ Delete", height=26, width=78, fg_color="#dc2626", hover_color="#b91c1c", font=("Segoe UI", 10, "bold"), command=self._m5_delete_row)
@@ -5417,6 +5419,8 @@ del "%~f0"
 
         self.m5_ctrl = _ExcelTreeController(self.m5_tree, self, {"sr_no": "Sr No"}, sr_no_col="sr_no")
         self.m5_tree.bind("<Double-1>", self._on_m5_double_click)
+        self.m5_tree.bind("<Button-3>", self._on_m5_right_click)
+        self.m5_tree.bind("<Delete>", lambda _e: self._m5_delete_row())
 
         # 4 separate tables container for '2. Target Work List' (2x2 layout matching original Excel)
         self.m5_tw_box = ctk.CTkFrame(self.tab_master5, fg_color="transparent")
@@ -5450,6 +5454,8 @@ del "%~f0"
             hs.grid(row=2, column=0, sticky="ew", padx=(2, 0), pady=(0, 2))
             if key in ("not_live", "in_lcs", "removed"):
                 tr.bind("<Double-1>", lambda e, k=key, t=tr: self._on_m5_tw_double_click(e, k, t))
+                tr.bind("<Button-3>", lambda e, k=key, t=tr: self._on_m5_tw_right_click(e, k, t))
+                tr.bind("<Delete>", lambda _e, k=key, t=tr: self._m5_tw_delete_selected(k, t))
             self.m5_tw_tables[key] = {"tree": tr, "label": lbl, "base_title": title}
 
         self.refresh_master5_tab()
@@ -5582,6 +5588,195 @@ del "%~f0"
             ms[key] = [r for i, r in enumerate(ms.get(key, [])) if i not in del_indices]
             self._save_m5_state(ms, sync_cloud=True)
             self.refresh_master5_tab()
+
+    def _m5_move_scheme(self, sid, gp_name, blk, target_stage):
+        sid = str(sid or "").strip()
+        gp_name = str(gp_name or "").strip()
+        blk = str(blk or "").strip()
+        if not sid and not gp_name:
+            return
+        if target_stage == "open_sim":
+            self.m5_sheet_var.set("5. SIM Sent Mail Data")
+            self.m5_search_var.set(sid or gp_name)
+            self.refresh_master5_tab()
+            return
+        ms = self._load_m5_state()
+        today_s = datetime.now().strftime("%d-%b-%Y")
+        specs = {str(r.get("scheme_id", "")).strip(): r for r in ms.get("rows_779", []) if r.get("scheme_id")}
+        sim_match = None
+        for sr in ms.get("sim_mail_rows", []):
+            if (sid and str(sr.get("scheme_id", "")).strip() == sid) or (gp_name and str(sr.get("gp", "")).strip().lower() == gp_name.lower()):
+                sim_match = sr
+                break
+        if target_stage == "not_live":
+            if sim_match is None:
+                sp = specs.get(sid, {})
+                sim_match = {
+                    "state": "Uttar Pradesh", "district": sp.get("district", "Sitapur"), "scheme_id": sid,
+                    "block": blk or sp.get("block", ""), "gp": sp.get("scheme_name", gp_name), "village": sp.get("scheme_name", gp_name),
+                    "sim_no": "", "modem": "", "imei": "", "ncc1": "9866701474", "ncc2": "9121261660", "inst_date": "",
+                    "motor": sp.get("motor", ""), "site_status": "FULLY AUTO MODE", "solar": sp.get("solar", ""),
+                    "pump_lpm": sp.get("pump_lpm", ""), "tank": sp.get("tank", ""), "op_name": "", "op_no": "",
+                    "flow_pos": "", "chl_pos": "", "press_pos": "AT MAIN VALVE", "doser": "YES", "add_info": "AT GOOD CONDITION",
+                    "mail_sent_date": today_s
+                }
+                ms.setdefault("sim_mail_rows", []).append(sim_match)
+            else:
+                sim_match["mail_sent_date"] = sim_match.get("mail_sent_date") or today_s
+            ms["removed_from_jjm"] = [r for r in ms.get("removed_from_jjm", []) if str(r.get("scheme_id", "")).strip() != sid]
+        elif target_stage == "in_lcs":
+            if sim_match is not None:
+                sim_match["mail_sent_date"] = ""
+            ms["removed_from_jjm"] = [r for r in ms.get("removed_from_jjm", []) if str(r.get("scheme_id", "")).strip() != sid]
+            found_m = any((sid and str(m.get("scheme_id", "")).strip() == sid) for m in ms.get("matching_rows", []))
+            if not found_m and gp_name:
+                ms.setdefault("matching_rows", []).append({"scheme_id": sid, "block": blk, "scada_name": gp_name, "jjm_id": "", "jjm_block": "", "jjm_name": "", "remarks": ""})
+        elif target_stage == "removed":
+            if not any(str(r.get("scheme_id", "")).strip() == sid and sid for r in ms.get("removed_from_jjm", [])):
+                ms.setdefault("removed_from_jjm", []).append({"scheme_id": sid, "gp_name": gp_name, "block": blk, "remarks": ""})
+        elif target_stage == "live":
+            for mr in ms.get("matching_rows", []):
+                if (sid and str(mr.get("scheme_id", "")).strip() == sid) or (gp_name and str(mr.get("scada_name", "")).strip().lower() == gp_name.lower()):
+                    mr["jjm_id"] = mr.get("jjm_id") or sid
+                    mr["jjm_block"] = mr.get("jjm_block") or blk or mr.get("block", "")
+                    mr["jjm_name"] = mr.get("jjm_name") or gp_name or mr.get("scada_name", "")
+                    break
+            ms["removed_from_jjm"] = [r for r in ms.get("removed_from_jjm", []) if str(r.get("scheme_id", "")).strip() != sid]
+        self._save_m5_state(ms, sync_cloud=True)
+        self.refresh_master5_tab()
+
+    def _m5_tw_delete_selected(self, table_key, tree):
+        sel = tree.selection()
+        if not sel:
+            return
+        if not messagebox.askyesno("Remove Row(s)", f"Remove {len(sel)} selected row(s) from this list?"):
+            return
+        ms = self._load_m5_state()
+        for iid in sel:
+            v = tree.item(iid, "values")
+            sid = str(v[1]).strip()
+            nm = str(v[3] if table_key == "not_live" else v[2]).strip()
+            if table_key == "removed":
+                ms["removed_from_jjm"] = [r for r in ms.get("removed_from_jjm", []) if not (str(r.get("scheme_id", "")).strip() == sid and str(r.get("gp_name", "")).strip() == nm)]
+            else:
+                ms["matching_rows"] = [m for m in ms.get("matching_rows", []) if not ((sid and str(m.get("scheme_id", "")).strip() == sid) or (nm and str(m.get("scada_name", "")).strip() == nm))]
+                if table_key == "not_live":
+                    ms.get("not_live_remarks", {}).pop(sid, None)
+                elif table_key == "in_lcs":
+                    ms.get("lcs_pending_remarks", {}).pop(sid, None)
+        self._save_m5_state(ms, sync_cloud=True)
+        self.refresh_master5_tab()
+
+    def _m5_tw_popup_menu(self, x_root, y_root, table_key, tree, sid, gp_name, blk):
+        menu = tk.Menu(self, tearoff=0, bg="#1e293b", fg="#f1f5f9", activebackground="#0284c7", activeforeground="#ffffff", font=("Segoe UI", 10))
+        if table_key == "in_lcs":
+            menu.add_command(label="🟡 Move to Integration Done (Not Live)", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "not_live"))
+            menu.add_command(label="🔴 Move to Removed from JJM", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "removed"))
+            menu.add_command(label="📋 Fill SIM Mail Data", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "open_sim"))
+        elif table_key == "not_live":
+            menu.add_command(label="🔵 Move Back to In LCS (Not Given)", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "in_lcs"))
+            menu.add_command(label="✅ Mark Live / Pair JJM", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "live"))
+            menu.add_command(label="🔴 Move to Removed from JJM", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "removed"))
+            menu.add_command(label="📋 View SIM Mail Data", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "open_sim"))
+        elif table_key == "removed":
+            menu.add_command(label="🟡 Move to Integration Done (Not Live)", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "not_live"))
+            menu.add_command(label="🔵 Move Back to In LCS", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "in_lcs"))
+        menu.add_separator()
+        menu.add_command(label="🗑️ Remove from Table (Del)", command=lambda: self._m5_tw_delete_selected(table_key, tree))
+        menu.tk_popup(x_root, y_root)
+
+    def _on_m5_tw_right_click(self, event, table_key, tree):
+        iid = tree.identify_row(event.y)
+        if not iid:
+            return
+        if iid not in tree.selection():
+            tree.selection_set(iid)
+        v = tree.item(iid, "values")
+        sid = str(v[1]).strip()
+        if table_key == "not_live":
+            blk, gp_name = str(v[2]).strip(), str(v[3]).strip()
+        else:
+            gp_name, blk = str(v[2]).strip(), str(v[3]).strip()
+        self._m5_tw_popup_menu(event.x_root, event.y_root, table_key, tree, sid, gp_name, blk)
+
+    def _on_m5_right_click(self, event):
+        sh = self.m5_sheet_var.get()
+        iid = self.m5_tree.identify_row(event.y)
+        if iid and iid not in self.m5_tree.selection():
+            self.m5_tree.selection_set(iid)
+        sel = self.m5_tree.selection()
+        menu = tk.Menu(self, tearoff=0, bg="#1e293b", fg="#f1f5f9", activebackground="#0284c7", activeforeground="#ffffff", font=("Segoe UI", 10))
+        if sel:
+            v = self.m5_tree.item(sel[0], "values")
+            if sh == "1. SCADA & JJM Matching":
+                sid = str(v[1]).strip() or str(v[4]).strip()
+                blk = str(v[2]).strip() or str(v[5]).strip()
+                gp_name = str(v[3]).strip() or str(v[6]).strip()
+                menu.add_command(label="🟡 Move to Integration Done (Not Live)", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "not_live"))
+                menu.add_command(label="🔵 Move to In LCS (Not Given)", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "in_lcs"))
+                menu.add_command(label="🔴 Move to Removed from JJM", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "removed"))
+                menu.add_command(label="📋 Open in SIM Mail Data", command=lambda: self._m5_move_scheme(sid, gp_name, blk, "open_sim"))
+                menu.add_separator()
+            elif sh == "3. O&M Status":
+                def _set_om_st(st_val):
+                    ms = self._load_m5_state()
+                    rmap = getattr(self, "_m5_row_map", {})
+                    for s_iid in sel:
+                        rk = tuple(str(x) for x in self.m5_tree.item(s_iid, "values")[1:])
+                        idxs = rmap.get(rk) or []
+                        if idxs and idxs[0] < len(ms.get("om_rows", [])):
+                            ms["om_rows"][idxs[0]]["status"] = st_val
+                    self._save_m5_state(ms, sync_cloud=True)
+                    self.refresh_master5_tab()
+                menu.add_command(label="✅ Set Status: Yes", command=lambda: _set_om_st("Yes"))
+                menu.add_command(label="🔴 Set Status: Server Issue", command=lambda: _set_om_st("Server Issue"))
+                menu.add_command(label="❌ Set Status: No", command=lambda: _set_om_st("No"))
+                menu.add_separator()
+            elif sh == "5. SIM Sent Mail Data":
+                menu.add_command(label="📅 Set Mail Sent Date (Move Blue → Yellow)", command=self._m5_set_mail_sent_date)
+                def _clear_mail_dt():
+                    ms = self._load_m5_state()
+                    rmap = getattr(self, "_m5_row_map", {})
+                    for s_iid in sel:
+                        rk = tuple(str(x) for x in self.m5_tree.item(s_iid, "values")[1:])
+                        idxs = rmap.get(rk) or []
+                        if idxs and idxs[0] < len(ms.get("sim_mail_rows", [])):
+                            ms["sim_mail_rows"][idxs[0]]["mail_sent_date"] = ""
+                    self._save_m5_state(ms, sync_cloud=True)
+                    self.refresh_master5_tab()
+                menu.add_command(label="🔵 Clear Mail Sent Date (Move Back to In LCS)", command=_clear_mail_dt)
+                menu.add_separator()
+        menu.add_command(label="➕ Add New Row", command=self._m5_add_row)
+        if sel:
+            menu.add_command(label="🗑️ Delete Selected Row(s) (Del)", command=self._m5_delete_row)
+        menu.tk_popup(event.x_root, event.y_root)
+
+    def _m5_quick_move_selected(self):
+        sh = self.m5_sheet_var.get()
+        if sh == "2. Target Work List":
+            for key in ("in_lcs", "not_live", "removed"):
+                tr = self.m5_tw_tables[key]["tree"]
+                sel = tr.selection()
+                if sel:
+                    v = tr.item(sel[0], "values")
+                    sid = str(v[1]).strip()
+                    blk, gp_name = (str(v[2]).strip(), str(v[3]).strip()) if key == "not_live" else (str(v[3]).strip(), str(v[2]).strip())
+                    bx = tr.winfo_rootx() + 80
+                    by = tr.winfo_rooty() + 40
+                    self._m5_tw_popup_menu(bx, by, key, tr, sid, gp_name, blk)
+                    return
+            messagebox.showinfo("Quick Move", "Click a row in Table 1, 2, or 4 first (or right-click any row directly).")
+            return
+        sel = self.m5_tree.selection()
+        if not sel:
+            messagebox.showinfo("Quick Move", "Select a row first (or right-click any row directly).")
+            return
+        bx = self.m5_move_btn.winfo_rootx()
+        by = self.m5_move_btn.winfo_rooty() + self.m5_move_btn.winfo_height()
+        class _Evt: pass
+        ev = _Evt()
+        ev.x_root, ev.y_root, ev.y = bx, by, -1
+        self._on_m5_right_click(ev)
 
     def _on_m5_double_click(self, event):
         if self.m5_tree.identify_region(event.x, event.y) != "cell":
@@ -5794,7 +5989,7 @@ del "%~f0"
                     tr.insert("", "end", values=row)
                 cnt = len(data) if key != "summary" else len(not_in_lcs_rows)
                 tbl["label"].configure(text=f"{tbl['base_title']} ({cnt})")
-            self.m5_info_lbl.configure(text=f"Target Work List: 4 Separate Tables (Double-click Remark in Tables 1, 2, 4 to edit)")
+            self.m5_info_lbl.configure(text=f"Target Work List: Double-click cell to edit • Right-click / ⚡ Quick Move to move • Del to remove")
 
         elif sh == "3. O&M Status":
             self.m5_import_om_btn.pack(side="left", padx=4)
