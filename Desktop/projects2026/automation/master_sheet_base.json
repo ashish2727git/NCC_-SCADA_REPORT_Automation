@@ -17644,5 +17644,10 @@
     }
   ],
   "last_jjm_total": [],
-  "last_scada_total": []
+  "last_scada_total": [],
+  "manual_stage": {
+    "20058348": "not_live",
+    "20097231": "in_lcs",
+    "20033635": "in_lcs"
+  }
 }

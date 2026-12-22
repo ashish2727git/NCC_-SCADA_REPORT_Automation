@@ -5609,6 +5609,8 @@ del "%~f0"
                 sim_match = sr
                 break
         if target_stage == "not_live":
+            if sid:
+                ms.setdefault("manual_stage", {})[sid] = "not_live"
             if sim_match is None:
                 sp = specs.get(sid, {})
                 sim_match = {
@@ -5625,6 +5627,8 @@ del "%~f0"
                 sim_match["mail_sent_date"] = sim_match.get("mail_sent_date") or today_s
             ms["removed_from_jjm"] = [r for r in ms.get("removed_from_jjm", []) if str(r.get("scheme_id", "")).strip() != sid]
         elif target_stage == "in_lcs":
+            if sid:
+                ms.setdefault("manual_stage", {})[sid] = "in_lcs"
             if sim_match is not None:
                 sim_match["mail_sent_date"] = ""
             ms["removed_from_jjm"] = [r for r in ms.get("removed_from_jjm", []) if str(r.get("scheme_id", "")).strip() != sid]
@@ -5632,9 +5636,13 @@ del "%~f0"
             if not found_m and gp_name:
                 ms.setdefault("matching_rows", []).append({"scheme_id": sid, "block": blk, "scada_name": gp_name, "jjm_id": "", "jjm_block": "", "jjm_name": "", "remarks": ""})
         elif target_stage == "removed":
+            if sid:
+                ms.get("manual_stage", {}).pop(sid, None)
             if not any(str(r.get("scheme_id", "")).strip() == sid and sid for r in ms.get("removed_from_jjm", [])):
                 ms.setdefault("removed_from_jjm", []).append({"scheme_id": sid, "gp_name": gp_name, "block": blk, "remarks": ""})
         elif target_stage == "live":
+            if sid:
+                ms.get("manual_stage", {}).pop(sid, None)
             for mr in ms.get("matching_rows", []):
                 if (sid and str(mr.get("scheme_id", "")).strip() == sid) or (gp_name and str(mr.get("scada_name", "")).strip().lower() == gp_name.lower()):
                     mr["jjm_id"] = mr.get("jjm_id") or sid
@@ -5945,6 +5953,8 @@ del "%~f0"
 
         elif sh == "2. Target Work List":
             nl_rem, lcs_rem = ms.get("not_live_remarks", {}), ms.get("lcs_pending_remarks", {})
+            manual_stage = ms.get("manual_stage", {"20058348": "not_live", "20097231": "in_lcs", "20033635": "in_lcs"})
+            jjm_live_ids = {str(m.get("jjm_id", "")).strip() for m in ms.get("matching_rows", []) if str(m.get("jjm_name", "")).strip() and str(m.get("jjm_id", "")).strip()}
             nl_rows, lcs_rows, not_in_lcs_rows = [], [], []
             scada_count = jjm_count = 0
             for mr in ms.get("matching_rows", []):
@@ -5953,8 +5963,9 @@ del "%~f0"
                     scada_count += 1
                 if jnm:
                     jjm_count += 1
-                if snm and not jnm:
-                    if sid in sent_ids:
+                if snm and not jnm and sid not in jjm_live_ids:
+                    stage = manual_stage.get(sid) or ("not_live" if sid in sent_ids else "in_lcs")
+                    if stage == "not_live":
                         rt = (len(nl_rows) + 1, sid, mr.get("block", ""), snm, nl_rem.get(sid, ""))
                         if not q or any(q in str(x).lower() for x in rt):
                             nl_rows.append(rt)
@@ -5998,7 +6009,17 @@ del "%~f0"
             for cid, w in (("sr_no", 50), ("scheme_id", 105), ("block", 130), ("scheme", 320), ("status", 140)):
                 self.m5_tree.column(cid, width=max(35, int(w * sc)), minwidth=30, anchor="center" if cid in ("sr_no", "scheme_id", "status") else "w")
             self.m5_ctrl.update_columns({"sr_no": "S.NO", "scheme_id": "Scheme ID", "block": "Block", "scheme": "Scheme", "status": "Integration Status"})
-            lcs_not_given_ids = {str(mr.get("scheme_id", "")).strip() for mr in ms.get("matching_rows", []) if mr.get("scada_name") and not mr.get("jjm_name") and str(mr.get("scheme_id", "")).strip() not in sent_ids}
+            manual_stage = ms.get("manual_stage", {"20058348": "not_live", "20097231": "in_lcs", "20033635": "in_lcs"})
+            jjm_live_ids = {str(m.get("jjm_id", "")).strip() for m in ms.get("matching_rows", []) if str(m.get("jjm_name", "")).strip() and str(m.get("jjm_id", "")).strip()}
+            not_live_ids, lcs_not_given_ids = set(), set()
+            for mr in ms.get("matching_rows", []):
+                msid = str(mr.get("scheme_id", "")).strip()
+                if mr.get("scada_name") and not mr.get("jjm_name") and msid and msid not in jjm_live_ids:
+                    st_m = manual_stage.get(msid) or ("not_live" if msid in sent_ids else "in_lcs")
+                    if st_m == "not_live":
+                        not_live_ids.add(msid)
+                    else:
+                        lcs_not_given_ids.add(msid)
             rows = []
             for idx_om, om in enumerate(ms.get("om_rows", [])):
                 rt = (len(rows) + 1, om.get("scheme_id", ""), om.get("block", ""), om.get("scheme", ""), om.get("status", "No"))
@@ -6013,7 +6034,7 @@ del "%~f0"
                     self.m5_tree.item(iid, tags=("om_yes",))
                 elif "server" in st:
                     self.m5_tree.item(iid, tags=("red_notlcs",))
-                elif oid in sent_ids:
+                elif oid in not_live_ids:
                     self.m5_tree.item(iid, tags=("yellow_notlive",))
                 elif oid in lcs_not_given_ids:
                     self.m5_tree.item(iid, tags=("blue_lcs",))
@@ -6094,11 +6115,14 @@ del "%~f0"
 
         ws2 = wb.create_sheet("TARGET WORK LIST (2)")
         nl_rem, lcs_rem = ms.get("not_live_remarks", {}), ms.get("lcs_pending_remarks", {})
+        manual_stage = ms.get("manual_stage", {"20058348": "not_live", "20097231": "in_lcs", "20033635": "in_lcs"})
+        jjm_live_ids = {str(m.get("jjm_id", "")).strip() for m in ms.get("matching_rows", []) if str(m.get("jjm_name", "")).strip() and str(m.get("jjm_id", "")).strip()}
         nl_list, lcs_list = [], []
         for mr in ms.get("matching_rows", []):
             sid, snm, jnm = str(mr.get("scheme_id", "")).strip(), str(mr.get("scada_name", "")).strip(), str(mr.get("jjm_name", "")).strip()
-            if snm and not jnm:
-                if sid in sent_ids:
+            if snm and not jnm and sid not in jjm_live_ids:
+                stage = manual_stage.get(sid) or ("not_live" if sid in sent_ids else "in_lcs")
+                if stage == "not_live":
                     nl_list.append((sid, mr.get("block", ""), snm, nl_rem.get(sid, "")))
                 else:
                     lcs_list.append((sid, snm, mr.get("block", ""), lcs_rem.get(sid, "")))
@@ -6126,13 +6150,14 @@ del "%~f0"
         ws3 = wb.create_sheet("O&M SCHEMES INTEGRATION STATUS")
         ws3.append(["S. NO.", "Scheme ID", "Block", "Scheme", "Integration Status"])
         for c in ws3[1]: c.fill, c.font, c.border = hdr_fill, hdr_font, bdr
-        lcs_not_given_ids = {str(mr.get("scheme_id", "")).strip() for mr in ms.get("matching_rows", []) if mr.get("scada_name") and not mr.get("jjm_name") and str(mr.get("scheme_id", "")).strip() not in sent_ids}
+        not_live_ids = {r[0] for r in nl_list}
+        lcs_not_given_ids = {r[0] for r in lcs_list}
         for idx, om in enumerate(ms.get("om_rows", []), 1):
             oid, st = str(om.get("scheme_id", "")).strip(), str(om.get("status", "No")).strip()
             ws3.append([idx, oid, om.get("block", ""), om.get("scheme", ""), st])
             if "server" in st.lower():
                 for ci in range(1, 6): ws3.cell(idx + 1, ci).fill = red_fill
-            elif oid in sent_ids:
+            elif oid in not_live_ids:
                 for ci in range(1, 6): ws3.cell(idx + 1, ci).fill = yellow_fill
             elif oid in lcs_not_given_ids:
                 for ci in range(1, 6): ws3.cell(idx + 1, ci).fill = blue_fill
