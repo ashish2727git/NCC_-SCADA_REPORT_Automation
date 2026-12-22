@@ -204,13 +204,12 @@ def _load_app_config():
                 cfg = json.load(f)
             return cfg.get("portal_user") or os.getenv("PORTAL_USER"), \
                    cfg.get("portal_pass") or os.getenv("PORTAL_PASS"), \
-                   cfg.get("district", "Sitapur"), \
-                   cfg.get("tg_token", "")
+                   cfg.get("district", "Sitapur")
         except Exception:
             pass
-    return os.getenv("PORTAL_USER"), os.getenv("PORTAL_PASS"), os.getenv("PORTAL_DISTRICT", "Sitapur"), ""
+    return os.getenv("PORTAL_USER"), os.getenv("PORTAL_PASS"), os.getenv("PORTAL_DISTRICT", "Sitapur")
 
-MY_USER, MY_PASS, MY_DISTRICT, _SAVED_TG_TOKEN = _load_app_config()
+MY_USER, MY_PASS, MY_DISTRICT = _load_app_config()
 
 CHROME_DATA_DIR = os.path.join(_BASE_DIR, "Nexus_Chrome_Profile")
 CONTACT_FILE = os.path.join(_BASE_DIR, "whatsapp_contacts.txt")
@@ -295,10 +294,6 @@ CLR_TREE_BG = _T["TREE_BG"]
 CLR_TREE_FG = _T["TREE_FG"]
 CLR_TREE_HDR= _T["TREE_HDR"]
 CLR_TREE_SEL= _T["TREE_SEL"]
-
-# Telegram Bot Config
-TG_BASE = "https://api.telegram.org/bot"
-CRED_FILE = os.path.join(_BASE_DIR, "bot_credentials.json")
 
 
 class _ExcelTreeController:
@@ -759,12 +754,6 @@ class NexusSyncPro(ctk.CTk):
 
         ctk.CTkFrame(frame, fg_color=CLR_BORDER, height=1).pack(fill="x", padx=30, pady=(0, 16))
 
-        # ── Telegram section ──
-        ctk.CTkLabel(frame, text="🤖  TELEGRAM BOT (Optional)", font=("Segoe UI", 11, "bold"), text_color=CLR_GOLD).pack(anchor="w", padx=40)
-        self.setup_tg = ctk.CTkEntry(frame, width=440, height=40, placeholder_text="Bot Token from @BotFather (leave blank to skip)",
-                                      font=("Segoe UI", 13), show="●", fg_color="#f1f5f9", border_color=CLR_BORDER)
-        self.setup_tg.pack(pady=(8, 16), padx=40)
-
         # Error label
         self.setup_err = ctk.CTkLabel(frame, text="", text_color="#ff4d4d", font=("Segoe UI", 12))
         self.setup_err.pack(pady=(0, 6))
@@ -782,13 +771,12 @@ class NexusSyncPro(ctk.CTk):
         user = self.setup_user.get().strip()
         pwd  = self.setup_pass.get().strip()
         dist = self.setup_district.get().strip() or "Sitapur"
-        tg   = self.setup_tg.get().strip()
 
         if not user or not pwd:
             self.setup_err.configure(text="❌ Username and Password are required.")
             return
 
-        cfg = {"portal_user": user, "portal_pass": pwd, "district": dist, "tg_token": tg}
+        cfg = {"portal_user": user, "portal_pass": pwd, "district": dist}
         try:
             with open(CONFIG_FILE, "w") as f:
                 json.dump(cfg, f, indent=2)
@@ -829,13 +817,6 @@ class NexusSyncPro(ctk.CTk):
             "leftover": ["Detailed per-scheme list not locally extracted.", "(Computed aggregate difference)."],
             "new": []
         }
-        
-        # Telegram Bot state
-        self.bot_running = False
-        self.bot_thread = None
-        self.last_update_id = 0
-        self.token_var = tk.StringVar()
-        self._load_creds()
         
         self.today_str = datetime.today().strftime("%d-%m-%Y")
         # ── INITIALIZE WORKSPACE (Auto-selects last location) ──
@@ -2125,31 +2106,6 @@ del "%~f0"
 
         # --- HISTORICAL VIEWER TAB ---
         self.setup_history_ui()
-
-
-    def _load_creds(self):
-        import json
-        # 1. Try loading from the unified nexus_config.json (setup wizard)
-        if os.path.exists(CONFIG_FILE):
-            try:
-                with open(CONFIG_FILE) as f:
-                    cfg = json.load(f)
-                tok = cfg.get("tg_token", "")
-                if tok:
-                    self.token_var.set(tok)
-                    return
-            except Exception: pass
-        # 2. Fall back to old bot_credentials.json
-        if os.path.exists(CRED_FILE):
-            try:
-                with open(CRED_FILE) as f:
-                    self.token_var.set(json.load(f).get("tg_token", ""))
-            except Exception: pass
-
-    def _save_creds(self):
-        import json
-        with open(CRED_FILE, "w") as f:
-            json.dump({"tg_token": self.token_var.get().strip()}, f)
 
     # ──────────────────────────────────────────────────────────────
     # 🧩  DASHBOARD LAYOUT CUSTOMIZER
